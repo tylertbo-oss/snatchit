@@ -112,7 +112,7 @@ docs/                    Implementation plan and the Windows test plan
 
 ## Releasing a new version
 
-Create a release on GitHub with a tag like `v2.6.0`. The `Release` workflow builds the installer on a clean
+Publish a release on GitHub (Releases › Draft a new release) with a new tag like `v2.6.0`. The `Release` workflow builds the installer on a clean
 Windows machine, runs the tests and attaches `SnatchIt-Setup-2.6.0.exe`, its checksum and FFmpeg's exact source to the release.
 Everyone's SnatchIt notices it within a day.
 
