@@ -5,11 +5,18 @@
 A free, open-source screen capture app for Windows 11, in the spirit of Snagit: screenshots, scrolling captures,
 screen recording, GIFs, text grab and a full markup editor. No accounts, no subscription, no telemetry.
 
+![The SnatchIt editor with arrows, numbered steps, a callout and blurred emails](docs/images/editor.png)
+
+<p align="center">
+  <img src="docs/images/capture.png" width="49%" alt="The capture window: All-in-one, Image and Video, one Capture button">
+  <img src="docs/images/settings.png" width="49%" alt="Settings">
+</p>
+
 ## Download
 
 1. Go to **[Releases](https://github.com/tylertbo-oss/snatchit/releases/latest)** and download `SnatchIt-Setup-x.y.z.exe`.
 2. Run it. If Windows shows **"Windows protected your PC"**, click **More info**, then **Run anyway**
-   (the installer isn't code-signed yet).
+   (the installer isn't code-signed yet; see the [code signing policy](CODE_SIGNING_POLICY.md)).
 3. Press **Print Screen** to capture. The welcome screen walks you through the rest.
 
 SnatchIt checks GitHub once a day for a newer version (you can turn that off in Settings › About).
@@ -36,6 +43,12 @@ library and templates. Old captures stay in `Pictures\SnapDesk` and stay in the 
 | GIF creator | Trim, frame rate, size, colours, dithering, loop; live size estimate; Discord, Teams and Documentation presets with "Make it fit" |
 | Instructions | Records a step for each click, with the clicked control's name and a click marker; reorder, edit, notes, annotate; templates for IT SOPs; export to PDF, Word, HTML and Markdown |
 | Library | Every capture in one place; search by text inside images (OCR), file name, tags, type and date; favourites, collections, any storage folder, cleanup rules |
+
+## Privacy and code signing
+
+SnatchIt keeps everything on your PC. Its only network request is the daily update check on GitHub, which you
+can turn off. Details: [PRIVACY.md](PRIVACY.md). How releases are built and signed:
+[CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
 
 ## Default shortcuts
 

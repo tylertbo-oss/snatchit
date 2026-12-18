@@ -56,6 +56,9 @@ ShowLanguageDialog=no
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[Messages]
+SelectTasksLabel2=Select the additional tasks you would like Setup to perform while installing [name], then click Next.%n%nPrivacy: SnatchIt keeps your captures on this PC. Its only network use is a once-a-day update check on GitHub, which you can turn off in Settings › About. Full statement: github.com/tylertbo-oss/snatchit/blob/main/PRIVACY.md
+
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
 Name: "assoc"; Description: "Open SnatchIt projects (.snatchit) and instructions (.sdsteps) with SnatchIt"; GroupDescription: "File types:"
