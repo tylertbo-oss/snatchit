@@ -32,6 +32,11 @@ public static class LegacyData
         foreach (var d in Directory.EnumerateDirectories(from, "*", SearchOption.AllDirectories))
             Directory.CreateDirectory(Path.Combine(to, Path.GetRelativePath(from, d)));
         foreach (var f in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
-            File.Copy(f, Path.Combine(to, Path.GetRelativePath(from, f)), overwrite: true);
+        {
+            // SQLite's shared-memory index is rebuilt on open and comes and goes with connections: never copy it.
+            if (f.EndsWith("-shm", StringComparison.OrdinalIgnoreCase)) continue;
+            try { File.Copy(f, Path.Combine(to, Path.GetRelativePath(from, f)), overwrite: true); }
+            catch (FileNotFoundException) { } // removed between listing and copying (a temporary file): nothing to keep
+        }
     }
 }
