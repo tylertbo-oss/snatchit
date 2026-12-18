@@ -1,0 +1,33 @@
+SnatchIt is free and open source (MIT License, see LICENSE.txt). Source: https://github.com/tylertbo-oss/snatchit
+It is free to use and share. It includes the open-source software listed here; each license is in this folder.
+
+FFmpeg 9.1 (the programs and libraries in SnatchIt's "ffmpeg" folder) - ffmpeg-gpl-3.0.txt
+  (c) the FFmpeg developers. Licensed under the GNU General Public License, version 3 or later.
+  SnatchIt runs FFmpeg as a separate, unmodified program: build n9.1-54-gc04ebf51dc (win64, gpl, shared) from
+  BtbN's FFmpeg-Builds, release autobuild-2026-12-17-12-44. Its complete source code, and the scripts that built it,
+  are attached to every SnatchIt release on https://github.com/tylertbo-oss/snatchit/releases and are also at:
+    FFmpeg:                       https://github.com/FFmpeg/FFmpeg/commit/c04ebf51dc
+    Build scripts and libraries:  https://github.com/BtbN/FFmpeg-Builds (commit 0b392d4)
+  You may replace these files with another FFmpeg build, or choose a different one in Settings > Video.
+
+.NET runtime and Windows Presentation Foundation - dotnet.txt, dotnet-third-party.txt
+  (c) .NET Foundation and contributors. MIT License.
+Microsoft.Data.Sqlite - efcore.txt
+  (c) .NET Foundation and contributors. MIT License.
+SQLitePCLRaw - sqlitepclraw.txt
+  (c) SourceGear. Apache License 2.0.
+SQLite
+  Public domain.
+PDFsharp and MigraDoc - pdfsharp.txt
+  (c) empira Software GmbH. MIT License.
+Open XML SDK - openxml.txt
+  (c) .NET Foundation and contributors. MIT License.
+Vortice.Windows, Vortice.Mathematics - vortice.txt
+  (c) Amer Koleci and contributors. MIT License.
+SharpGen.Runtime
+  (c) Jeremy Koritzinsky, Alexandre Mutel and the SharpGenTools contributors. MIT License (same terms as vortice.txt).
+NAudio - naudio.txt
+  (c) Mark Heath. MIT License.
+
+SnatchIt works offline. It has no accounts or telemetry. Its only network request is a once-a-day check on GitHub
+for a newer version, which you can turn off in Settings > About.

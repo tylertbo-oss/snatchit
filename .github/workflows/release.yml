@@ -1,0 +1,83 @@
+# Builds the installer on a clean Windows machine and attaches it to a GitHub release.
+# Publish a release on GitHub with a tag like v2.5.0 (or push the tag) and this does the rest.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build, e.g. v2.5.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Work out the version
+        id: v
+        shell: pwsh
+        run: |
+          $tag = "${{ github.event.inputs.tag || github.ref_name }}"
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "version=$($tag.TrimStart('v'))" >> $env:GITHUB_OUTPUT
+
+      # FFmpeg is pinned to one exact build so every release can name (and ship) its exact source.
+      # To move to a newer FFmpeg: change these three values, test, and update installer/licenses/READ-ME.txt.
+      - name: Get FFmpeg (pinned) and check its checksum
+        shell: pwsh
+        env:
+          FF_TAG: autobuild-2026-12-17-12-44
+          FF_ZIP: ffmpeg-n9.1-54-gc04ebf51dc-win64-gpl-shared-9.1.zip
+          FF_SHA256: 23ef0844f2fcf952eac50a7cdf34e374be8afd83a080d42c2c2006dabe30f385
+        run: |
+          Invoke-WebRequest "https://github.com/BtbN/FFmpeg-Builds/releases/download/$env:FF_TAG/$env:FF_ZIP" -OutFile ffmpeg.zip
+          $actual = (Get-FileHash ffmpeg.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $env:FF_SHA256) { throw "FFmpeg checksum mismatch: $actual" }
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-src
+          $bin = (Get-ChildItem ffmpeg-src -Recurse -Filter ffmpeg.exe | Select-Object -First 1).DirectoryName
+          "FFMPEG_BIN=$bin" >> $env:GITHUB_ENV
+
+      # GPL: ship the exact FFmpeg source and the scripts that built it next to every installer.
+      - name: Get FFmpeg's source code
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts/installer | Out-Null
+          Invoke-WebRequest "https://github.com/FFmpeg/FFmpeg/archive/c04ebf51dc.tar.gz" -OutFile artifacts/installer/ffmpeg-n9.1-54-gc04ebf51dc-source.tar.gz
+          Invoke-WebRequest "https://github.com/BtbN/FFmpeg-Builds/archive/0b392d468c422feddf541738819e53fcc5a857c4.tar.gz" -OutFile artifacts/installer/ffmpeg-build-scripts-source.tar.gz
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Build and test
+        shell: pwsh
+        run: ./build/build.ps1 -Version ${{ steps.v.outputs.version }} -FfmpegDir $env:FFMPEG_BIN
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $f = "artifacts/installer/SnatchIt-Setup-${{ steps.v.outputs.version }}.exe"
+          Get-ChildItem artifacts/installer -File | Where-Object Name -ne SHA256SUMS.txt | ForEach-Object { (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + "  " + $_.Name } | Out-File -Encoding ascii artifacts/installer/SHA256SUMS.txt
+
+      - name: Attach to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.v.outputs.tag }}
+          files: |
+            artifacts/installer/SnatchIt-Setup-${{ steps.v.outputs.version }}.exe
+            artifacts/installer/SHA256SUMS.txt
+            artifacts/installer/ffmpeg-n9.1-54-gc04ebf51dc-source.tar.gz
+            artifacts/installer/ffmpeg-build-scripts-source.tar.gz

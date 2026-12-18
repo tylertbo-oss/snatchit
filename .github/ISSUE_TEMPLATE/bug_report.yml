@@ -1,0 +1,30 @@
+name: Something's not working
+description: Report a bug in SnatchIt
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! The fastest way to help: in SnatchIt open **Settings › About › Copy problem report** and paste it below.
+        It lists your Windows version, screens and graphics card, plus recent log lines with file names and folders taken out.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Problem report
+      description: Paste from Settings › About › Copy problem report.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: SnatchIt version
+      placeholder: "2.5.0 (Settings › About)"
+  - type: markdown
+    attributes:
+      value: Please don't attach captures that show passwords, personal messages or anything private.

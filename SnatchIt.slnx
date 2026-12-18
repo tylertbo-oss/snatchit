@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SnatchIt.App/SnatchIt.App.csproj" />
+    <Project Path="src/SnatchIt.Core/SnatchIt.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SnatchIt.Core.Tests/SnatchIt.Core.Tests.csproj" />
+  </Folder>
+</Solution>
