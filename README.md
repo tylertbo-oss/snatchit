@@ -47,6 +47,7 @@ library and templates. Old captures stay in `Pictures\SnapDesk` and stay in the 
 
 ## Using it at work
 
+Each release includes an MSI (`SnatchIt-<version>.msi`) that drops straight into Intune as a line-of-business app.
 SnatchIt installs silently for all users and can be managed with Intune or Group Policy (turn off the update
 check, force start at sign-in, set the capture folder). Each release includes the ADMX templates
 (`SnatchIt-PolicyTemplates.zip`). Step-by-step: [docs/DEPLOYING.md](docs/DEPLOYING.md).

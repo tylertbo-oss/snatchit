@@ -3,7 +3,41 @@
 SnatchIt runs entirely on the PC. With the **Turn off update checks** policy set it makes no network
 connections at all, and captures are only sent anywhere when someone shares them (copy, save, email, print).
 
-## 1. Install with Intune (Win32 app)
+## 1. Install with Intune: the MSI (easiest)
+
+Each release includes `SnatchIt-<version>.msi`, built for managed deployment: always all-users, always silent-friendly.
+
+1. Download `SnatchIt-2.7.0.msi` from [Releases](https://github.com/tylertbo-oss/snatchit/releases) and check it
+   against `SHA256SUMS.txt`:
+   ```powershell
+   Get-FileHash .\SnatchIt-2.7.0.msi -Algorithm SHA256
+   ```
+2. In Intune: **Apps › Windows › Add › Line-of-business app**, upload the `.msi`.
+3. **App install context:** Device. Leave **Ignore app version** set to *No* so later versions upgrade it.
+4. Assign it. That's all: Intune reads the product code for detection and installs it silently.
+
+What the MSI does:
+
+- Installs to `C:\Program Files\SnatchIt` with Start menu shortcuts, the `.snatchit` and `.sdsteps` file types and
+  "Open with" for images.
+- Starts SnatchIt in everyone's tray at sign-in. Anyone who turns off **Start SnatchIt when I sign in** stays off,
+  unless you force it with the policy below.
+- **Leaves updating to you:** a copy installed from the MSI never checks GitHub and has no Get update button,
+  so it can't install a second copy next to the managed one. To update, upload the new MSI as a new app with
+  supersedence (or replace the file); it upgrades in place and keeps everyone's settings and library.
+- Closes a running SnatchIt before it replaces files, so no restart is needed.
+- Won't install over a copy put there with `SnatchIt-Setup.exe /ALLUSERS`: uninstall that one first.
+
+Silent install and uninstall by hand, or for SCCM or a script:
+
+```powershell
+msiexec /i SnatchIt-2.7.0.msi /qn /norestart /l*v "$env:TEMP\SnatchIt-install.log"
+msiexec /x SnatchIt-2.7.0.msi /qn /norestart
+```
+
+## 1b. Install with Intune: the setup .exe (Win32 app)
+
+Use this if you'd rather have the same installer as everyone else, including its in-app updates.
 
 1. Download `SnatchIt-Setup-<version>.exe` from [Releases](https://github.com/tylertbo-oss/snatchit/releases)
    and check it against `SHA256SUMS.txt` from the same release:
@@ -85,7 +119,7 @@ Copy `SnatchIt.admx` to `\\<domain>\SYSVOL\<domain>\Policies\PolicyDefinitions` 
 
 - **Source:** public on GitHub under the MIT license. Every installer is built from that source by GitHub Actions
   ([release workflow](../.github/workflows/release.yml)); `SHA256SUMS.txt` is published with each release.
-- **Network:** with `DisableUpdates` set, none. Without it, one HTTPS request a day to `api.github.com` asking for
+- **Network:** installed from the MSI, or with `DisableUpdates` set, none. Without it, one HTTPS request a day to `api.github.com` asking for
   the latest version number. See [PRIVACY.md](../PRIVACY.md).
 - **Data:** captures, the library database and settings stay on the PC (`%USERPROFILE%\Pictures\SnatchIt` or the
   folder you set, `%APPDATA%\SnatchIt` and `%LOCALAPPDATA%\SnatchIt`). Text recognition uses Windows' built-in OCR, on the device.
