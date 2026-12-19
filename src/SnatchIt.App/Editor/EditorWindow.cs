@@ -1302,7 +1302,12 @@ public sealed class EditorWindow : ThemedWindow
         var flat = _canvas.Flatten();
         Flash("Opening email…");
         var result = await ShareTargets.EmailAsync(PngCodec.Encode(flat), flat.Width, ShareTitle());
-        if (result == ShareTargets.EmailResult.NoMailApp)
+        if (result == ShareTargets.EmailResult.PasteIntoNewEmail)
+        {
+            ClipboardHelper.SetImage(flat.ToBitmapSource(), flat);
+            Notifier.Info("Capture copied", "Press Ctrl+V in the new email to paste it.");
+        }
+        else if (result == ShareTargets.EmailResult.NoMailApp)
         {
             ClipboardHelper.SetImage(flat.ToBitmapSource(), flat);
             Ui.Ask(this, "No email app found", "SnatchIt couldn't find Outlook or another email app it can open. The image is on the clipboard: paste it into your email.", MessageBoxButton.OK);

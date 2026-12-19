@@ -1,4 +1,4 @@
-using System.Printing;
+﻿using System.Printing;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,19 +11,41 @@ namespace SnatchIt.App.Shell;
 /// automation interface, so nothing is installed into Office and nothing leaves the PC except what the user sends.</summary>
 public static class ShareTargets
 {
-    public enum EmailResult { Opened, NoMailApp }
+    public enum EmailResult { Opened, PasteIntoNewEmail, NoMailApp }
 
     // ---------------- email ----------------
 
-    /// <summary>Opens a new email with the image in the body (classic Outlook), or attached (any other mail app
-    /// that supports Windows' Simple MAPI). Returns NoMailApp when neither is there.</summary>
+    /// <summary>Opens a new email with the image in the body (classic Outlook), or attached (another mail app that
+    /// supports Windows' Simple MAPI). Otherwise opens a blank email in the default mail app (new Outlook, Mail, a web
+    /// mail handler) for the image to be pasted in: PasteIntoNewEmail. NoMailApp when nothing handles email.</summary>
     public static Task<EmailResult> EmailAsync(byte[] png, int width, string title) => RunSta(() =>
     {
         var path = SaveTemp(png, title);
         if (TryOutlook(path, width, title)) return EmailResult.Opened;
-        if (TrySimpleMapi(path, title)) return EmailResult.Opened;
-        return EmailResult.NoMailApp;
+        if (HasSimpleMapiClient() && TrySimpleMapi(path, title)) return EmailResult.Opened;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("mailto:?subject=" + Uri.EscapeDataString(title)) { UseShellExecute = true });
+            return EmailResult.PasteIntoNewEmail;
+        }
+        catch (Exception ex) { Log.Info("No mailto handler: " + ex.GetType().Name); return EmailResult.NoMailApp; }
     });
+
+    /// <summary>True when a mail app has registered for Simple MAPI. Without one, Windows answers with its own
+    /// "no email program" box, so it isn't worth asking.</summary>
+    private static bool HasSimpleMapiClient()
+    {
+        foreach (var hive in new[] { Microsoft.Win32.Registry.CurrentUser, Microsoft.Win32.Registry.LocalMachine })
+        {
+            try
+            {
+                using var k = hive.OpenSubKey(@"SOFTWARE\Clients\Mail");
+                if (k?.GetValue("") is string name && name.Length > 0 && !name.Contains("Outlook (new)", StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            catch { }
+        }
+        return false;
+    }
 
     private static bool TryOutlook(string path, int width, string title)
     {
