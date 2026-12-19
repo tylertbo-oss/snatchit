@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SnatchIt MSI for managed deployment (Intune line-of-business app, SCCM, Group Policy).
+  Always installs for all users in C:\Program Files\SnatchIt. People installing it themselves should use
+  SnatchIt-Setup-<version>.exe instead.
+
+  Built by the release workflow with WiX Toolset 5:
+    wix build installer\msi\SnatchIt.wxs -arch x64 -ext WixToolset.Util.wixext
+      -d Version=2.7.0 -d PublishDir=artifacts\publish -d FfmpegDir=artifacts\ffmpeg -o SnatchIt-2.7.0.msi
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package Name="SnatchIt"
+           Manufacturer="SnatchIt"
+           Version="$(var.Version)"
+           UpgradeCode="{6BF89C12-1366-4800-805C-352DB21538CE}"
+           Scope="perMachine"
+           Compressed="yes"
+           InstallerVersion="500"
+           Language="1033">
+    <SummaryInformation Description="SnatchIt $(var.Version): screen capture, recording and step-by-step instructions" Manufacturer="SnatchIt" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of SnatchIt is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Windows 11 only, like the app. -->
+    <Launch Condition="Installed OR WindowsBuild &gt;= 22000" Message="SnatchIt needs Windows 11." />
+
+    <!-- The .exe installer's all-users copy lives in the same folder: don't install over it. -->
+    <Property Id="SETUPEXEINSTALL">
+      <RegistrySearch Id="SetupExeInstall" Root="HKLM"
+                      Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{B2D4E8A1-70C6-4F39-A5D7-1E93C64F0B28}_is1"
+                      Name="UninstallString" Type="raw" Bitness="always64" />
+    </Property>
+    <Launch Condition="Installed OR NOT SETUPEXEINSTALL"
+            Message="SnatchIt is already installed for all users with SnatchIt-Setup.exe. Uninstall that copy first (Settings › Apps), then install the MSI." />
+
+    <Icon Id="SnatchItIcon" SourceFile="$(sys.SOURCEFILEDIR)..\..\src\SnatchIt.App\Assets\SnatchIt.ico" />
+    <Property Id="ARPPRODUCTICON" Value="SnatchItIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/tylertbo-oss/snatchit" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/tylertbo-oss/snatchit/issues" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/tylertbo-oss/snatchit/releases" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="SnatchIt">
+        <Directory Id="FFMPEGFOLDER" Name="ffmpeg" />
+        <Directory Id="LICENSESFOLDER" Name="licenses" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <!-- Ask a running SnatchIt to quit before files are replaced or removed; end it if it doesn't. -->
+    <util:CloseApplication Id="CloseSnatchIt" Target="SnatchIt.exe" CloseMessage="yes" EndSessionMessage="yes"
+                           TerminateProcess="1" Timeout="10" RebootPrompt="no" />
+
+    <Feature Id="Main" Title="SnatchIt" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="Integration" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.PublishDir)\**" />
+      <Files Directory="FFMPEGFOLDER" Include="$(var.FfmpegDir)\**" />
+      <Files Directory="LICENSESFOLDER" Include="$(sys.SOURCEFILEDIR)..\licenses\**" />
+    </ComponentGroup>
+
+    <!-- Shortcuts, file types, start at sign-in, and the marker that tells SnatchIt it is managed. -->
+    <Component Id="Integration" Directory="INSTALLFOLDER">
+      <!-- SnatchIt reads this and leaves updating to the administrator (no Get update, no daily check). -->
+      <RegistryValue Root="HKLM" Key="SOFTWARE\SnatchIt" Name="InstallerType" Type="string" Value="msi" KeyPath="yes" />
+
+      <Shortcut Id="StartMenuApp" Directory="ProgramMenuFolder" Name="SnatchIt" Target="[INSTALLFOLDER]SnatchIt.exe"
+                Arguments="--show" WorkingDirectory="INSTALLFOLDER" Description="Screen capture, recording and step-by-step instructions" />
+      <Shortcut Id="StartMenuEditor" Directory="ProgramMenuFolder" Name="SnatchIt Editor" Target="[INSTALLFOLDER]SnatchIt.exe"
+                Arguments="--editor" WorkingDirectory="INSTALLFOLDER" />
+      <Shortcut Id="StartMenuLibrary" Directory="ProgramMenuFolder" Name="SnatchIt Library" Target="[INSTALLFOLDER]SnatchIt.exe"
+                Arguments="--library" WorkingDirectory="INSTALLFOLDER" />
+      <Shortcut Id="StartMenuInstructions" Directory="ProgramMenuFolder" Name="SnatchIt Instructions" Target="[INSTALLFOLDER]SnatchIt.exe"
+                Arguments="--instructions" WorkingDirectory="INSTALLFOLDER" />
+
+      <!-- Start in everyone's tray at sign-in; the autostart switch makes it quit at once for anyone who turned that off. -->
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Run" Name="SnatchIt" Type="string"
+                     Value="&quot;[INSTALLFOLDER]SnatchIt.exe&quot; --autostart" />
+
+      <!-- File types -->
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\.snatchit" Type="string" Value="SnatchIt.Project" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\.snatchit\OpenWithProgids" Name="SnatchIt.Project" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\.snapdesk" Type="string" Value="SnatchIt.Project" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\SnatchIt.Project" Type="string" Value="SnatchIt project" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\SnatchIt.Project\DefaultIcon" Type="string" Value="[INSTALLFOLDER]SnatchIt.exe,0" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\SnatchIt.Project\shell\open\command" Type="string"
+                     Value="&quot;[INSTALLFOLDER]SnatchIt.exe&quot; --open &quot;%1&quot;" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\.sdsteps" Type="string" Value="SnatchIt.Instructions" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\.sdsteps\OpenWithProgids" Name="SnatchIt.Instructions" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\SnatchIt.Instructions" Type="string" Value="SnatchIt instructions" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\SnatchIt.Instructions\DefaultIcon" Type="string" Value="[INSTALLFOLDER]SnatchIt.exe,0" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\SnatchIt.Instructions\shell\open\command" Type="string"
+                     Value="&quot;[INSTALLFOLDER]SnatchIt.exe&quot; --open &quot;%1&quot;" />
+      <!-- "Open with" for images -->
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\Applications\SnatchIt.exe\SupportedTypes" Name=".png" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\Applications\SnatchIt.exe\SupportedTypes" Name=".jpg" Type="string" Value="" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\Applications\SnatchIt.exe\shell\open\command" Type="string"
+                     Value="&quot;[INSTALLFOLDER]SnatchIt.exe&quot; --open &quot;%1&quot;" />
+    </Component>
+  </Fragment>
+</Wix>

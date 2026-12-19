@@ -68,6 +68,13 @@ jobs:
         shell: pwsh
         run: ./build/build.ps1 -Version ${{ steps.v.outputs.version }} -FfmpegDir $env:FFMPEG_BIN
 
+      - name: Build the MSI
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.Util.wixext/5.0.2
+          wix build installer/msi/SnatchIt.wxs -arch x64 -ext WixToolset.Util.wixext -d Version=${{ steps.v.outputs.version }} -d PublishDir=$PWD/artifacts/publish -d FfmpegDir=$PWD/artifacts/ffmpeg -o artifacts/installer/SnatchIt-${{ steps.v.outputs.version }}.msi
+
       - name: Policy templates
         shell: pwsh
         run: Compress-Archive -Path deploy/policies/* -DestinationPath artifacts/installer/SnatchIt-PolicyTemplates.zip
@@ -84,6 +91,7 @@ jobs:
           tag_name: ${{ steps.v.outputs.tag }}
           files: |
             artifacts/installer/SnatchIt-Setup-${{ steps.v.outputs.version }}.exe
+            artifacts/installer/SnatchIt-${{ steps.v.outputs.version }}.msi
             artifacts/installer/SHA256SUMS.txt
             artifacts/installer/SnatchIt-PolicyTemplates.zip
             artifacts/installer/ffmpeg-n9.1-54-gc04ebf51dc-source.tar.gz

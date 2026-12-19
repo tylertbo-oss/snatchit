@@ -21,3 +21,28 @@ jobs:
         run: dotnet test tests/SnatchIt.Core.Tests -c Release
       - name: Build the app
         run: dotnet build src/SnatchIt.App -c Release -r win-x64
+
+  msi:
+    # Checks that the MSI still builds; the release workflow builds the real one with FFmpeg.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Publish the app
+        run: dotnet publish src/SnatchIt.App -c Release -r win-x64 --self-contained true -p:Version=0.0.1 -o artifacts/publish
+      - name: Build the MSI
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts/ffmpeg | Out-Null
+          Set-Content artifacts/ffmpeg/BUILD.txt "CI placeholder"
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.Util.wixext/5.0.2
+          wix build installer/msi/SnatchIt.wxs -arch x64 -ext WixToolset.Util.wixext -d Version=0.0.1 -d PublishDir=$PWD/artifacts/publish -d FfmpegDir=$PWD/artifacts/ffmpeg -o artifacts/SnatchIt-ci.msi
+          if (-not (Test-Path artifacts/SnatchIt-ci.msi)) { throw "The MSI wasn't built" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: msi
+          path: artifacts/SnatchIt-ci.msi
+          retention-days: 3

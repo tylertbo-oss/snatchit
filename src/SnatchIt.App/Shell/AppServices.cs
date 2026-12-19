@@ -79,8 +79,34 @@ public static class AppServices
             try { using var k = hive.OpenSubKey(AdminPolicy.KeyPath); return k?.GetValue(name); }
             catch { return null; }
         };
-        try { return AdminPolicy.From(Reader(Microsoft.Win32.Registry.LocalMachine), Reader(Microsoft.Win32.Registry.CurrentUser)); }
+        try
+        {
+            var machine = Reader(Microsoft.Win32.Registry.LocalMachine);
+            var p = AdminPolicy.From(machine, Reader(Microsoft.Win32.Registry.CurrentUser));
+            if (IsMsiInstall() && !p.UpdatesDisabled)
+            {
+                // Installed from the MSI (Intune, SCCM): the administrator deploys new versions. Get update would
+                // install a second, per-user copy next to the managed one.
+                p = new AdminPolicy { UpdatesDisabled = true, StartWithWindows = p.StartWithWindows, StorageDirectory = p.StorageDirectory };
+            }
+            return p;
+        }
         catch (Exception ex) { Log.Error("Reading admin policy", ex); return AdminPolicy.None; }
+    }
+
+    /// <summary>True when this copy came from SnatchIt.msi (it writes HKLM\SOFTWARE\SnatchIt InstallerType = msi)
+    /// and is the copy in that install's folder.</summary>
+    private static bool IsMsiInstall()
+    {
+        try
+        {
+            using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\SnatchIt");
+            if (!string.Equals(k?.GetValue("InstallerType") as string, "msi", StringComparison.OrdinalIgnoreCase)) return false;
+            var exeDir = Path.GetDirectoryName(Environment.ProcessPath) ?? "";
+            var managed = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "SnatchIt");
+            return string.Equals(Path.GetFullPath(exeDir).TrimEnd('\\'), Path.GetFullPath(managed).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
     }
 
     public static void EnsureStorageDirectory()
