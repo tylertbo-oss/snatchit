@@ -23,8 +23,13 @@
     <MajorUpgrade DowngradeErrorMessage="A newer version of SnatchIt is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
-    <!-- Windows 11 only, like the app. -->
-    <Launch Condition="Installed OR WindowsBuild &gt;= 22000" Message="SnatchIt needs Windows 11." />
+    <!-- Windows 11 only, like the app. Windows Installer's own WindowsBuild property says 9600 on every Windows
+         since 8.1, so read the real build number. -->
+    <Property Id="WINBUILD">
+      <RegistrySearch Id="WinBuild" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+                      Name="CurrentBuildNumber" Type="raw" Bitness="always64" />
+    </Property>
+    <Launch Condition="Installed OR WINBUILD &gt;= 22000" Message="SnatchIt needs Windows 11." />
 
     <!-- The .exe installer's all-users copy lives in the same folder: don't install over it. -->
     <Property Id="SETUPEXEINSTALL">

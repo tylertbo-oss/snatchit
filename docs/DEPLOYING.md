@@ -7,10 +7,10 @@ connections at all, and captures are only sent anywhere when someone shares them
 
 Each release includes `SnatchIt-<version>.msi`, built for managed deployment: always all-users, always silent-friendly.
 
-1. Download `SnatchIt-2.7.0.msi` from [Releases](https://github.com/tylertbo-oss/snatchit/releases) and check it
+1. Download `SnatchIt-2.7.1.msi` from [Releases](https://github.com/tylertbo-oss/snatchit/releases) and check it
    against `SHA256SUMS.txt`:
    ```powershell
-   Get-FileHash .\SnatchIt-2.7.0.msi -Algorithm SHA256
+   Get-FileHash .\SnatchIt-2.7.1.msi -Algorithm SHA256
    ```
 2. In Intune: **Apps › Windows › Add › Line-of-business app**, upload the `.msi`.
 3. **App install context:** Device. Leave **Ignore app version** set to *No* so later versions upgrade it.
@@ -31,8 +31,8 @@ What the MSI does:
 Silent install and uninstall by hand, or for SCCM or a script:
 
 ```powershell
-msiexec /i SnatchIt-2.7.0.msi /qn /norestart /l*v "$env:TEMP\SnatchIt-install.log"
-msiexec /x SnatchIt-2.7.0.msi /qn /norestart
+msiexec /i SnatchIt-2.7.1.msi /qn /norestart /l*v "$env:TEMP\SnatchIt-install.log"
+msiexec /x SnatchIt-2.7.1.msi /qn /norestart
 ```
 
 ## 1b. Install with Intune: the setup .exe (Win32 app)
