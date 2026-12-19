@@ -1,4 +1,4 @@
-using System.Net.Http;
+﻿using System.Net.Http;
 using SnatchIt.Core.Util;
 
 namespace SnatchIt.App.Shell;
@@ -22,7 +22,7 @@ public static class UpdateChecker
     public static async Task BackgroundAsync()
     {
         var s = AppServices.Settings;
-        if (!s.CheckForUpdates || DateTime.UtcNow - s.LastUpdateCheckUtc < TimeSpan.FromHours(20)) return;
+        if (AppServices.Policy.UpdatesDisabled || !s.CheckForUpdates || DateTime.UtcNow - s.LastUpdateCheckUtc < TimeSpan.FromHours(20)) return;
         try
         {
             var info = await FetchAsync();
@@ -40,6 +40,7 @@ public static class UpdateChecker
     /// <summary>For the button: downloads the new installer and runs it, or opens the release page.</summary>
     public static async Task<string> CheckNowAsync()
     {
+        if (AppServices.Policy.UpdatesDisabled) return "Updates are managed by your organization.";
         try
         {
             var info = await FetchAsync();

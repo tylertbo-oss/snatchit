@@ -43,7 +43,7 @@ public sealed class WelcomeWindow : ThemedWindow
         ShowPrintScreen(null);
 
         var start = new DockPanel { Margin = new Thickness(0, 14, 0, 0) };
-        var sw = new ToggleSwitch(S.StartWithWindows, v => { S.StartWithWindows = v; AppServices.SaveSettings(); });
+        var sw = new ToggleSwitch(S.StartWithWindows, v => { S.StartWithWindows = v; AppServices.SaveSettings(); }) { IsEnabled = AppServices.Policy.StartWithWindows == null };
         Ui.AutomationName(sw, "Start SnatchIt when I sign in");
         DockPanel.SetDock(sw, Dock.Right);
         start.Children.Add(sw);

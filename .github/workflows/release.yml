@@ -68,6 +68,10 @@ jobs:
         shell: pwsh
         run: ./build/build.ps1 -Version ${{ steps.v.outputs.version }} -FfmpegDir $env:FFMPEG_BIN
 
+      - name: Policy templates
+        shell: pwsh
+        run: Compress-Archive -Path deploy/policies/* -DestinationPath artifacts/installer/SnatchIt-PolicyTemplates.zip
+
       - name: Checksum
         shell: pwsh
         run: |
@@ -81,5 +85,6 @@ jobs:
           files: |
             artifacts/installer/SnatchIt-Setup-${{ steps.v.outputs.version }}.exe
             artifacts/installer/SHA256SUMS.txt
+            artifacts/installer/SnatchIt-PolicyTemplates.zip
             artifacts/installer/ffmpeg-n9.1-54-gc04ebf51dc-source.tar.gz
             artifacts/installer/ffmpeg-build-scripts-source.tar.gz

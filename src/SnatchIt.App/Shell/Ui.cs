@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
@@ -24,7 +24,8 @@ public static class Ui
             Microphone = "\uE720", Speaker = "\uE767", Record = "\uE7C8", Stop = "\uE71A", Pause = "\uE769", Play = "\uE768",
             Library = "\uE8F1", Gif = "\uF4A9", Steps = "\uE9D5", Pin = "\uE718", Drag = "\uE759", Check = "\uE73E",
             Up = "\uE70E", Down = "\uE70D", Duplicate = "\uE8C8", Front = "\uE746", Back = "\uE747", Export = "\uEDE1",
-            Cut = "\uE8C6", Image = "\uE91B", Refresh = "\uE72C", Info = "\uE946", Collection = "\uE8B7", Cursor = "\uE8B0";
+            Cut = "\uE8C6", Image = "\uE91B", Refresh = "\uE72C", Info = "\uE946", Collection = "\uE8B7", Cursor = "\uE8B0",
+            Share = "\uE72D", Mail = "\uE715", Print = "\uE749", Slides = "\uE8A1";
     }
 
     public static FontFamily IconFont => (FontFamily)Application.Current.FindResource("IconFont");

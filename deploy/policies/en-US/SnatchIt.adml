@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>SnatchIt</displayName>
+  <description>Settings for SnatchIt, the screen capture app.</description>
+  <resources>
+    <stringTable>
+      <string id="SnatchIt">SnatchIt</string>
+      <string id="SUPPORTED_SnatchIt_2_6">SnatchIt 2.6 and later</string>
+
+      <string id="DisableUpdates">Turn off update checks</string>
+      <string id="DisableUpdates_Help">Enabled: SnatchIt never contacts GitHub. The daily update check is off, the Get update button is hidden, and users can't turn the check back on. Update SnatchIt by deploying new versions yourself.
+
+Disabled or not configured: users decide in Settings › About (the check is on by default).
+
+Registry: Software\Policies\SnatchIt, DWORD DisableUpdates = 1.</string>
+
+      <string id="StartWithWindows">Start SnatchIt at sign-in</string>
+      <string id="StartWithWindows_Help">Enabled: SnatchIt starts in the system tray when users sign in, so its shortcuts always work, and users can't turn this off.
+
+Disabled: SnatchIt doesn't start at sign-in, and users can't turn it on.
+
+Not configured: users decide in Settings › General (on by default).
+
+Registry: Software\Policies\SnatchIt, DWORD StartWithWindows = 1 or 0.</string>
+
+      <string id="StorageFolder">Folder for captures</string>
+      <string id="StorageFolder_Help">Sets where SnatchIt saves captures and recordings (a folder for each month is made inside). Users can't change it. Environment variables are expanded, for example %OneDrive%\Pictures\SnatchIt or %USERPROFILE%\Documents\Captures. Relative paths are ignored.
+
+Captures already saved elsewhere stay where they are and stay in the user's library.
+
+Registry: Software\Policies\SnatchIt, REG_EXPAND_SZ StorageFolder.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="StorageFolder">
+        <textBox refId="StorageFolder_Path">
+          <label>Folder:</label>
+          <defaultValue>%USERPROFILE%\Pictures\SnatchIt</defaultValue>
+        </textBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

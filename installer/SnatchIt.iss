@@ -93,10 +93,14 @@ Root: HKA; Subkey: "Software\Classes\SnatchIt.Instructions\shell\open\command"; 
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".png"; ValueData: ""; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\SupportedTypes"; ValueType: string; ValueName: ".jpg"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExe}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" --open ""%1"""
+; All-users installs (Intune, /ALLUSERS): start SnatchIt at everyone's sign-in. "--autostart" quits at once for anyone
+; who turned "Start SnatchIt when I sign in" off. Per-user installs get a per-user entry from the app itself.
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "SnatchIt"; ValueData: """{app}\{#AppExe}"" --autostart"; Flags: uninsdeletevalue; Check: IsAdminInstallMode
 
 [Run]
 Filename: "{app}\{#AppExe}"; Parameters: "--show"; Description: "Start SnatchIt now"; Flags: nowait postinstall skipifsilent
-Filename: "{app}\{#AppExe}"; Parameters: "--tray"; Flags: nowait runasoriginaluser; Check: WizardSilent
+; After a silent update, start it again for the person who ran it, never as SYSTEM (Intune, SCCM).
+Filename: "{app}\{#AppExe}"; Parameters: "--tray"; Flags: nowait runasoriginaluser; Check: SilentForAPerson
 
 [InstallDelete]
 ; Files 2.0 had that 2.1 replaces or moved.
@@ -120,6 +124,14 @@ begin
   Result := (V.Major > 10) or ((V.Major = 10) and (V.Build >= 22000));
   if not Result then
     SuppressibleMsgBox('SnatchIt needs Windows 11.' + #13#10#13#10 + 'This PC is running an older version of Windows, so nothing was installed.', mbInformation, MB_OK, IDOK);
+end;
+
+function SilentForAPerson(): Boolean;
+var
+  User: String;
+begin
+  User := GetUserNameString();
+  Result := WizardSilent and (CompareText(User, 'SYSTEM') <> 0) and (Copy(User, Length(User), 1) <> '$');
 end;
 
 function IsAppRunning(): Boolean;
@@ -149,9 +161,10 @@ begin
   end;
   while IsAppRunning() do
   begin
-    if MsgBox('SnatchIt is still running.' + #13#10#13#10 +
+    { Suppressible, so an unattended install (Intune) gives up instead of waiting on a box nobody sees. }
+    if SuppressibleMsgBox('SnatchIt is still running.' + #13#10#13#10 +
               'Close it (right-click the SnatchIt icon in the system tray and choose Quit), then click Retry.',
-              mbError, MB_RETRYCANCEL) = IDCANCEL then
+              mbError, MB_RETRYCANCEL, IDCANCEL) = IDCANCEL then
     begin
       Result := False;
       Exit;

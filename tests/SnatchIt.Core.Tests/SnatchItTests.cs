@@ -1,4 +1,4 @@
-using SnatchIt.Core.Annotations;
+﻿using SnatchIt.Core.Annotations;
 using SnatchIt.Core.Geometry;
 using SnatchIt.Core.Imaging;
 using SnatchIt.Core.Library;
@@ -87,6 +87,32 @@ public class SnatchItTests
         Assert.False(LegacyData.Import(old, fresh));
         Assert.Equal("mine now", File.ReadAllText(Path.Combine(fresh, "settings.json")));
         Assert.False(LegacyData.Import(Path.Combine(old, "missing"), Path.Combine(old, "n")));
+    }
+
+    [Fact]
+    public void Admin_policy_overrides_settings_and_machine_wins()
+    {
+        Environment.SetEnvironmentVariable("SNATCHIT_TEST_ROOT", OperatingSystem.IsWindows() ? @"C:\Shared" : "/shared");
+        var machine = new Dictionary<string, object?> { ["DisableUpdates"] = 1, ["StorageFolder"] = OperatingSystem.IsWindows() ? @"%SNATCHIT_TEST_ROOT%\Captures\" : "%SNATCHIT_TEST_ROOT%/Captures/" };
+        var user = new Dictionary<string, object?> { ["DisableUpdates"] = 0, ["StartWithWindows"] = "0" };
+        var p = AdminPolicy.From(n => machine.GetValueOrDefault(n), n => user.GetValueOrDefault(n));
+        Assert.True(p.UpdatesDisabled);
+        Assert.False(p.StartWithWindows);
+        Assert.Equal(OperatingSystem.IsWindows() ? @"C:\Shared\Captures" : "/shared/Captures", p.StorageDirectory);
+
+        var s = new AppSettings { CheckForUpdates = true, StartWithWindows = true };
+        p.ApplyTo(s);
+        Assert.False(s.CheckForUpdates);
+        Assert.False(s.StartWithWindows);
+        Assert.Equal(p.StorageDirectory, s.StorageDirectory);
+
+        var none = AdminPolicy.From(_ => null, _ => null);
+        Assert.True(none.IsEmpty);
+        var keep = new AppSettings { CheckForUpdates = true, StorageDirectory = "x" };
+        none.ApplyTo(keep);
+        Assert.True(keep.CheckForUpdates);
+        Assert.Equal("x", keep.StorageDirectory);
+        Assert.Null(AdminPolicy.From(n => n == "StorageFolder" ? "relative\\path" : null, _ => null).StorageDirectory);
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -150,6 +150,8 @@ public sealed class SettingsWindow : ThemedWindow
         return d;
     }
 
+    private const string ManagedNote = "Set by your organization.";
+
     private ToggleSwitch Switch(bool value, Action<bool> set) => new(value, v => { set(v); Changed(); });
 
     private ComboBox Pick<T>(IEnumerable<(T, string)> items, T value, Action<T> set) =>
@@ -165,7 +167,8 @@ public sealed class SettingsWindow : ThemedWindow
         sp.Children.Add(Card(
             Row("App theme", "Follow Windows, or always use light or dark.",
                 Pick(new[] { (ThemePreference.System, "Use Windows setting"), (ThemePreference.Light, "Light"), (ThemePreference.Dark, "Dark") }, S.Theme, v => S.Theme = v)),
-            Row("Start SnatchIt when I sign in", "It starts in the system tray so your shortcuts work right away.", Switch(S.StartWithWindows, v => S.StartWithWindows = v))));
+            Row("Start SnatchIt when I sign in", AppServices.Policy.StartWithWindows != null ? ManagedNote : "It starts in the system tray so your shortcuts work right away.",
+                Switch(S.StartWithWindows, v => S.StartWithWindows = v).Also(t => t.IsEnabled = AppServices.Policy.StartWithWindows == null))));
 
         sp.Children.Add(Section("Saving"));
         var where = Ui.Label(S.StorageDirectory, true, 12).Also(t => t.TextTrimming = TextTrimming.CharacterEllipsis);
@@ -180,10 +183,10 @@ public sealed class SettingsWindow : ThemedWindow
             Changed();
             Ui.Ask(this, "Storage folder changed", "New captures will be saved in the new folder. Captures you already have stay where they are and remain in your library. Any SnatchIt files already in the new folder will be added to the library shortly.", MessageBoxButton.OK);
             _ = Task.Delay(1000).ContinueWith(_ => LibraryMaintenance.ReconcileAsync(), TaskScheduler.Default);
-        }).Also(b => b.Margin = new Thickness(8, 0, 0, 0)));
+        }).Also(b => { b.Margin = new Thickness(8, 0, 0, 0); b.IsEnabled = AppServices.Policy.StorageDirectory == null; }));
         var folderText = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         folderText.Children.Add(new TextBlock { Text = "Storage folder", FontSize = 14 });
-        folderText.Children.Add(Ui.Label("A folder for each month inside:", true, 12));
+        folderText.Children.Add(Ui.Label(AppServices.Policy.StorageDirectory != null ? ManagedNote + " A folder for each month inside:" : "A folder for each month inside:", true, 12));
         folderText.Children.Add(where);
         var folderRow = new DockPanel { MinHeight = 52, Margin = new Thickness(0, 8, 0, 8) };
         folderButtons.VerticalAlignment = VerticalAlignment.Center;
@@ -492,7 +495,7 @@ public sealed class SettingsWindow : ThemedWindow
         sp.Children.Add(Card(
             Ui.Label("SnatchIt", size: 16, weight: FontWeights.SemiBold),
             Ui.Label($"Version {v?.ToString(3)}", true, 12),
-            Ui.Label("Everything runs on this PC. SnatchIt has no accounts, no subscriptions and sends nothing over the internet.", false, 13).Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 8, 0, 0); })));
+            Ui.Label("Everything runs on this PC. SnatchIt has no accounts and no subscriptions, and the only thing it sends over the internet is the update check below.", false, 13).Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 8, 0, 0); })));
         sp.Children.Add(Card(
             Row("Settings and library database", AppServices.DataDirectory, Ui.Button("Open", () => AppServices.OpenInExplorer(AppServices.DataDirectory))),
             Row("Log file", AppServices.LogPath, Ui.Button("Open", () => AppServices.OpenInExplorer(AppServices.LogPath)))));
@@ -513,8 +516,14 @@ public sealed class SettingsWindow : ThemedWindow
         DockPanel.SetDock(getUpdate, Dock.Right);
         updateRow.Children.Add(getUpdate);
         updateRow.Children.Add(updateText);
+        if (AppServices.Policy.UpdatesDisabled)
+        {
+            getUpdate.Visibility = Visibility.Collapsed;
+            updateNote.Text = "Updates are managed by your organization. SnatchIt doesn't connect to the internet.";
+        }
         sp.Children.Add(Card(updateRow,
-            Row("Check for updates automatically", "Once a day. Only asks GitHub which version is newest; nothing about you or your captures is sent.", new ToggleSwitch(S.CheckForUpdates, v => { S.CheckForUpdates = v; Changed(); }))));
+            Row("Check for updates automatically", AppServices.Policy.UpdatesDisabled ? ManagedNote : "Once a day. Only asks GitHub which version is newest; nothing about you or your captures is sent.",
+                new ToggleSwitch(S.CheckForUpdates, v => { S.CheckForUpdates = v; Changed(); }).Also(t => t.IsEnabled = !AppServices.Policy.UpdatesDisabled))));
         sp.Children.Add(Card(
             Row("Something not working?", "Copies a report to paste into a message: your Windows version, screens, graphics card and the last things SnatchIt logged. No captures, and file names and folders are taken out.",
                 Ui.Button("Copy problem report", () => { ClipboardHelper.SetText(ProblemReport.Build()); Ui.Ask(this, "Problem report copied", "Paste it into a message to whoever gave you SnatchIt, and add what you were doing when it went wrong.", MessageBoxButton.OK); })),

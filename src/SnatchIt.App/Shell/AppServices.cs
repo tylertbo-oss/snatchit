@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using SnatchIt.Core.Docs;
 using SnatchIt.Core.Library;
 using SnatchIt.Core.Media;
@@ -22,6 +22,8 @@ public static class AppServices
 
     public static SettingsStore SettingsStore { get; private set; } = null!;
     public static AppSettings Settings { get; private set; } = null!;
+    /// <summary>What an administrator has set through Group Policy or Intune (see deploy/policies).</summary>
+    public static AdminPolicy Policy { get; private set; } = AdminPolicy.None;
     public static CaptureLibrary Library { get; private set; } = null!;
     public static TemplateStore Templates { get; private set; } = null!;
 
@@ -52,6 +54,8 @@ public static class AppServices
 
         SettingsStore = new SettingsStore(Path.Combine(DataDirectory, "settings.json"));
         Settings = SettingsStore.Load();
+        Policy = ReadPolicy();
+        if (!Policy.IsEmpty) { Log.Info("Admin policy in effect"); Policy.ApplyTo(Settings); }
         Library = new CaptureLibrary(Path.Combine(DataDirectory, "library.db"));
         Templates = new TemplateStore(Path.Combine(DataDirectory, "Templates"));
         EnsureStorageDirectory();
@@ -59,12 +63,24 @@ public static class AppServices
 
     public static void SaveSettings(bool raiseChanged = true)
     {
+        Policy.ApplyTo(Settings);
         Settings.Normalize();
         SettingsStore.Save(Settings);
         EnsureStorageDirectory();
         _ffmpeg = null; // the FFmpeg path may have changed
         _encoders = null;
         if (raiseChanged) SettingsChanged?.Invoke(null, EventArgs.Empty);
+    }
+
+    private static AdminPolicy ReadPolicy()
+    {
+        static Func<string, object?> Reader(Microsoft.Win32.RegistryKey hive) => name =>
+        {
+            try { using var k = hive.OpenSubKey(AdminPolicy.KeyPath); return k?.GetValue(name); }
+            catch { return null; }
+        };
+        try { return AdminPolicy.From(Reader(Microsoft.Win32.Registry.LocalMachine), Reader(Microsoft.Win32.Registry.CurrentUser)); }
+        catch (Exception ex) { Log.Error("Reading admin policy", ex); return AdminPolicy.None; }
     }
 
     public static void EnsureStorageDirectory()

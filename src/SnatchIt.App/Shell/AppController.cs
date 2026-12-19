@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -30,6 +30,12 @@ public static class AppController
     public static void Start(string[] args)
     {
         AppServices.Initialize();
+        if (args.Contains("--autostart", StringComparer.OrdinalIgnoreCase) && !AppServices.Settings.StartWithWindows)
+        {
+            // Started by the all-users sign-in entry, but this person has turned starting at sign-in off.
+            Application.Current.Shutdown();
+            return;
+        }
         ThemeManager.Initialize();
         ThemeManager.Apply(AppServices.Settings.Theme);
 
@@ -55,7 +61,7 @@ public static class AppController
         ApplyStartWithWindows();
 
         bool welcome = !AppServices.Settings.Welcomed;
-        bool quiet = args.Contains("--tray", StringComparer.OrdinalIgnoreCase);
+        bool quiet = args.Contains("--tray", StringComparer.OrdinalIgnoreCase) || args.Contains("--autostart", StringComparer.OrdinalIgnoreCase);
         HandleArgs(args, startup: true);
         if (!quiet && args.Length == 0 && !welcome) TogglePanel(forceShow: true);
         if (welcome) Application.Current.Dispatcher.BeginInvoke(WelcomeWindow.Open, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
@@ -108,7 +114,7 @@ public static class AppController
             string? Next() => i + 1 < args.Length ? args[++i] : null;
             switch (a)
             {
-                case "--tray": break;
+                case "--tray": case "--autostart": break;
                 case "--exit": Exit(); return;
                 case "--show": if (AppServices.Settings.Welcomed) TogglePanel(forceShow: true); break; // the welcome screen comes first
                 case "--editor": ShowEditor(); break;
@@ -336,12 +342,25 @@ public static class AppController
             using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
             if (key == null) return;
             var exe = Environment.ProcessPath;
+            if (MachineStartEntry())
+            {
+                // Installed for all users: the installer's sign-in entry starts SnatchIt for everyone and
+                // "--autostart" quits straight away for anyone who turned it off. A second, per-user entry would start it twice.
+                if (key.GetValue(AppId) != null) key.DeleteValue(AppId, false);
+                return;
+            }
             if (AppServices.Settings.StartWithWindows && exe != null && !Debugger.IsAttached)
                 key.SetValue(AppId, $"\"{exe}\" --tray");
             else if (key.GetValue(AppId) != null)
                 key.DeleteValue(AppId, false);
         }
         catch (Exception ex) { Log.Error("Updating start-with-Windows", ex); }
+    }
+
+    private static bool MachineStartEntry()
+    {
+        try { using var k = Registry.LocalMachine.OpenSubKey(RunKey); return k?.GetValue(AppId) != null; }
+        catch { return false; }
     }
 
     // ---------------- maintenance ----------------

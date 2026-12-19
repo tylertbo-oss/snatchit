@@ -38,11 +38,18 @@ library and templates. Old captures stay in `Pictures\SnapDesk` and stay in the 
 | All-in-one | Print Screen, click a window or drag an area, then choose image, video, scrolling or text |
 | Screenshots | Region (frozen screen, pixel magnifier, window snapping), window, full screen, one monitor, scrolling, delayed; multi-monitor and per-monitor DPI; auto copy to clipboard; repeat last region; OCR straight to the clipboard |
 | Editor | One window with labelled tools, quick styles (plus your own favorites) and a tray of recent captures; saves by itself and keeps the original when you crop. Arrows, callouts, shapes, text, highlighter, pen, numbered step markers, blur and pixelate, spotlight, effects (torn and wavy edges, shadows, rounded corners), magnifier, stamps, cut out a strip, crop, resize, rotate, flip, OCR, combine images, full undo and redo, editable `.snatchit` projects |
+| Sharing | Copy, drag into any app, save as, email with Outlook (the image goes in the message body), send to a new PowerPoint slide, print (Ctrl+P) |
 | Recording | Region, window (follows the window) or whole display; microphone and system audio as separate tracks with live mute; pause and resume; cursor highlight and click rings; NVENC H.264 with automatic software fallback |
 | Video editor | Right in the main editor: frame-accurate trim, export to MP4 (H.264, HEVC, AV1), WebM (VP9) and GIF, resize, frame rate, speed, keep both audio tracks |
 | GIF creator | Trim, frame rate, size, colours, dithering, loop; live size estimate; Discord, Teams and Documentation presets with "Make it fit" |
 | Instructions | Records a step for each click, with the clicked control's name and a click marker; reorder, edit, notes, annotate; templates for IT SOPs; export to PDF, Word, HTML and Markdown |
 | Library | Every capture in one place; search by text inside images (OCR), file name, tags, type and date; favourites, collections, any storage folder, cleanup rules |
+
+## Using it at work
+
+SnatchIt installs silently for all users and can be managed with Intune or Group Policy (turn off the update
+check, force start at sign-in, set the capture folder). Each release includes the ADMX templates
+(`SnatchIt-PolicyTemplates.zip`). Step-by-step: [docs/DEPLOYING.md](docs/DEPLOYING.md).
 
 ## Privacy and code signing
 

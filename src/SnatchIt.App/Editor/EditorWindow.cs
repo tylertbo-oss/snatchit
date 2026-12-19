@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -413,6 +413,16 @@ public sealed class EditorWindow : ThemedWindow
             var drag = DragOutButton();
             share.Children.Add(drag);
             share.Children.Add(Ui.IconButton(Ui.Glyph.SaveAs, "Save a copy as… (Ctrl+Shift+S)", SaveAs));
+            Button? shareBtn = null;
+            shareBtn = Ui.IconButton(Ui.Glyph.Share, "Email, PowerPoint or print", () =>
+            {
+                var m = ShareMenu();
+                m.PlacementTarget = shareBtn;
+                m.Placement = PlacementMode.Bottom;
+                m.IsOpen = true;
+            });
+            Ui.AutomationName(shareBtn, "Share");
+            share.Children.Add(shareBtn);
             share.Children.Add(Ui.Button("Copy", CopyImage, primary: true, glyph: Ui.Glyph.Copy).Also(b => { b.Height = 40; b.Margin = new Thickness(6, 0, 0, 0); b.ToolTip = "Copy the finished image (Ctrl+Shift+C)"; b.Focusable = false; }));
         }
         share.VerticalAlignment = VerticalAlignment.Center;
@@ -754,6 +764,7 @@ public sealed class EditorWindow : ThemedWindow
                 case Key.Z: Undo(); return;
                 case Key.Y: Redo(); return;
                 case Key.S when shift: SaveAs(); return;
+                case Key.P when _embedded == null: PrintImage(); return;
                 case Key.S: Save(); return;
                 case Key.C when shift: CopyImage(); return;
                 case Key.C: if (_canvas.Selected == null) CopyImage(); else CopyAnnotation(); return;
@@ -1266,6 +1277,57 @@ public sealed class EditorWindow : ThemedWindow
         new[] { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tif", ".tiff" }.Contains(Path.GetExtension(f).ToLowerInvariant()) || SnapProjectFile.IsProject(f);
 
     // ---------------- clipboard ----------------
+
+    private ContextMenu ShareMenu()
+    {
+        var m = new ContextMenu();
+        void Add(string text, string glyph, Action a)
+        {
+            var i = new MenuItem { Header = text, Icon = Ui.Icon(glyph, 14) };
+            i.Click += (_, _) => a();
+            m.Items.Add(i);
+        }
+        Add("Email with Outlook", Ui.Glyph.Mail, EmailImage);
+        Add("Send to PowerPoint", Ui.Glyph.Slides, SendToPowerPoint);
+        m.Items.Add(new Separator());
+        Add("Print…  (Ctrl+P)", Ui.Glyph.Print, PrintImage);
+        return m;
+    }
+
+    private string ShareTitle() => _item?.Title ?? _ctx?.SourceTitle ?? "SnatchIt capture";
+
+    private async void EmailImage()
+    {
+        EndTextEdit(true);
+        var flat = _canvas.Flatten();
+        Flash("Opening email…");
+        var result = await ShareTargets.EmailAsync(PngCodec.Encode(flat), flat.Width, ShareTitle());
+        if (result == ShareTargets.EmailResult.NoMailApp)
+        {
+            ClipboardHelper.SetImage(flat.ToBitmapSource(), flat);
+            Ui.Ask(this, "No email app found", "SnatchIt couldn't find Outlook or another email app it can open. The image is on the clipboard: paste it into your email.", MessageBoxButton.OK);
+        }
+    }
+
+    private async void SendToPowerPoint()
+    {
+        EndTextEdit(true);
+        var flat = _canvas.Flatten();
+        Flash("Sending to PowerPoint…");
+        var problem = await ShareTargets.PowerPointAsync(PngCodec.Encode(flat), flat.Width, flat.Height, ShareTitle());
+        if (problem != null) Ui.Ask(this, "Send to PowerPoint", problem, MessageBoxButton.OK);
+    }
+
+    private void PrintImage()
+    {
+        EndTextEdit(true);
+        try { ShareTargets.Print(_canvas.Flatten().ToBitmapSource(), ShareTitle()); }
+        catch (Exception ex)
+        {
+            Log.Error("Print", ex);
+            Ui.Ask(this, "Print", "The capture didn't print: " + ex.Message, MessageBoxButton.OK);
+        }
+    }
 
     private void CopyImage()
     {

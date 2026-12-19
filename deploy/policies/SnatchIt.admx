@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <policyNamespaces>
+    <target prefix="snatchit" namespace="SnatchIt.Policies.SnatchIt" />
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0" />
+  <supportedOn>
+    <definitions>
+      <definition name="SUPPORTED_SnatchIt_2_6" displayName="$(string.SUPPORTED_SnatchIt_2_6)" />
+    </definitions>
+  </supportedOn>
+  <categories>
+    <category name="SnatchIt" displayName="$(string.SnatchIt)" />
+  </categories>
+  <policies>
+    <policy name="DisableUpdates" class="Both" displayName="$(string.DisableUpdates)" explainText="$(string.DisableUpdates_Help)" key="Software\Policies\SnatchIt" valueName="DisableUpdates">
+      <parentCategory ref="SnatchIt" />
+      <supportedOn ref="SUPPORTED_SnatchIt_2_6" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="StartWithWindows" class="Both" displayName="$(string.StartWithWindows)" explainText="$(string.StartWithWindows_Help)" key="Software\Policies\SnatchIt" valueName="StartWithWindows">
+      <parentCategory ref="SnatchIt" />
+      <supportedOn ref="SUPPORTED_SnatchIt_2_6" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="StorageFolder" class="Both" displayName="$(string.StorageFolder)" explainText="$(string.StorageFolder_Help)" key="Software\Policies\SnatchIt" presentation="$(presentation.StorageFolder)">
+      <parentCategory ref="SnatchIt" />
+      <supportedOn ref="SUPPORTED_SnatchIt_2_6" />
+      <elements>
+        <text id="StorageFolder_Path" valueName="StorageFolder" expandable="true" required="true" />
+      </elements>
+    </policy>
+  </policies>
+</policyDefinitions>
