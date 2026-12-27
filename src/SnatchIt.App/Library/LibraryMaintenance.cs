@@ -25,7 +25,7 @@ public static class LibraryMaintenance
                 try
                 {
                     await FillDetailsAsync(item);
-                    item.Id = AppServices.Library.Add(item);
+                    if (!AppServices.Library.TryInsert(item)) continue; // added by SnatchIt while we were scanning
                     if (item.Kind == CaptureKind.Image && AppServices.Settings.Capture.AutoOcr)
                     {
                         var pixels = await StaWorker.RunAsync(() => Bitmaps.LoadFile(item.FilePath).ToPixelBuffer());

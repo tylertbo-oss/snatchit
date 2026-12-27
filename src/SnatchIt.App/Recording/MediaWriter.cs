@@ -21,6 +21,13 @@ public sealed class MediaWriter : IDisposable
     private static readonly Guid TranscodeContainerType = new("150FF23F-4ABC-478B-AC4F-E1916FBA1CCA");
     private static int _mfStarted;
 
+    // Windows converts HD frames to video colour with BT.709 but leaves the file unlabelled, and FFmpeg (GIFs,
+    // exports) then assumes the older BT.601: reds and greens came out visibly off. So say which it is.
+    private static readonly Guid YuvMatrix = new("3E23D450-2C75-4D25-A00E-B91670D12327");
+    private static readonly Guid VideoPrimaries = new("DBFBE4D7-0740-4EE0-8192-850AB0E21935");
+    private static readonly Guid TransferFunction = new("5FB0FCE9-BE5C-4935-A811-EC838F8EED93");
+    private static readonly Guid NominalRange = new("C21B8EE5-B956-4071-8DAF-325EDF5CAB11");
+
     private readonly object _lock = new();
     private IMFSinkWriter? _writer;
     private IMFDXGIDeviceManager? _manager;
@@ -64,6 +71,10 @@ public sealed class MediaWriter : IDisposable
             outType.Set(MediaTypeAttributeKeys.FrameRate, Pack(fps, 1));
             outType.Set(MediaTypeAttributeKeys.PixelAspectRatio, Pack(1, 1));
             if (codec == VideoCodec.H264) outType.Set(MediaTypeAttributeKeys.Mpeg2Profile, 100u); // High
+            outType.Set(YuvMatrix, 1u);        // BT.709
+            outType.Set(VideoPrimaries, 2u);   // BT.709
+            outType.Set(TransferFunction, 5u); // BT.709
+            outType.Set(NominalRange, 2u);     // 16-235
             _videoStream = _writer.AddStream(outType);
         }
         using (var inType = MediaFactory.MFCreateMediaType())

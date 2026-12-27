@@ -421,6 +421,8 @@ public sealed class EditorCanvas : FrameworkElement
         if (Tool == EditorTool.Crop)
         {
             _handle = HandleAt(p);
+            // Before an area is chosen the box covers the whole picture, so a drag inside it draws one rather than moving the box.
+            if (_handle == "move" && CropRect is { } all && all.Width >= Base!.Width && all.Height >= Base.Height) _handle = null;
             _drag = DragKind.Crop;
             if (_handle == null) { _handle = "new"; CropRect = new RectD(p.X, p.Y, 0, 0); }
             e.Handled = true;
@@ -509,6 +511,9 @@ public sealed class EditorCanvas : FrameworkElement
         {
             case DragKind.Crop:
                 CropRect = DragRect(CropRect ?? default, _handle!, p, dx, dy, shift, clamp: true);
+                // A moved box keeps its size and stops at the edges.
+                if (_handle == "move" && CropRect is { } m)
+                    CropRect = new RectD(Math.Clamp(m.X, 0, Math.Max(0, Base!.Width - m.Width)), Math.Clamp(m.Y, 0, Math.Max(0, Base.Height - m.Height)), m.Width, m.Height);
                 RenderOverlay();
                 return;
             case DragKind.Cut:

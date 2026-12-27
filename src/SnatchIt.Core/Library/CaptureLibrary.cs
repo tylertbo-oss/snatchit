@@ -105,7 +105,25 @@ public sealed class CaptureLibrary
 
     // ------------------------------------------------------------------ CRUD
 
+    /// <summary>
+    /// Saves a capture SnatchIt just made. The background folder scan may already have indexed the file, so an
+    /// existing row for the same path is updated instead (keeping its star, tags and notes).
+    /// </summary>
     public long Add(CaptureItem item)
+    {
+        if (TryInsert(item)) return item.Id;
+        var old = GetByPath(item.FilePath) ?? throw new InvalidOperationException("Couldn't add " + item.FilePath + " to the library.");
+        item.Id = old.Id;
+        item.Favorite |= old.Favorite;
+        item.Notes ??= old.Notes;
+        item.OcrText ??= old.OcrText;
+        item.Tags = item.Tags.Union(old.Tags, StringComparer.OrdinalIgnoreCase).ToList();
+        Update(item);
+        return item.Id;
+    }
+
+    /// <summary>Adds the capture unless its file is already in the library.</summary>
+    public bool TryInsert(CaptureItem item)
     {
         using var c = Open();
         using var tx = c.BeginTransaction();
@@ -118,12 +136,13 @@ public sealed class CaptureLibrary
             SELECT last_insert_rowid();
             """;
         BindItem(cmd, item);
-        item.Id = (long)cmd.ExecuteScalar()!;
+        try { item.Id = (long)cmd.ExecuteScalar()!; }
+        catch (SqliteException ex) when (ex.SqliteErrorCode == 19) { return false; }
         SetTagsInternal(c, tx, item.Id, item.Tags);
         UpdateFts(c, tx, item.Id);
         tx.Commit();
         OnChanged();
-        return item.Id;
+        return true;
     }
 
     public void Update(CaptureItem item)

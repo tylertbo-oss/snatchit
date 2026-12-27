@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -199,10 +201,19 @@ internal sealed class InstructionBuilderWindow : ThemedWindow
     {
         public override DataTemplate SelectTemplate(object item, DependencyObject container)
         {
+            // A template factory can't hold a built element (WPF refuses), so bind to one built when the row is shown.
             var f = new FrameworkElementFactory(typeof(ContentPresenter));
-            f.SetValue(ContentPresenter.ContentProperty, owner.BuildRow(item));
+            f.SetBinding(ContentPresenter.ContentProperty, new Binding { Converter = new RowConverter(owner) });
             return new DataTemplate { VisualTree = f };
         }
+    }
+
+    private sealed class RowConverter(InstructionBuilderWindow owner) : IValueConverter
+    {
+        public object? Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+            value is InstructionStep || ReferenceEquals(value, DocumentRow) ? owner.BuildRow(value) : null;
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
     }
 
     private UIElement BuildRow(object item)
@@ -257,8 +268,8 @@ internal sealed class InstructionBuilderWindow : ThemedWindow
     private void ShowDetail()
     {
         if (_suppressDetail) return;
-        if (_list.SelectedItem is InstructionStep s) _detail.Content = BuildStepEditor(s);
-        else if (ReferenceEquals(_list.SelectedItem, DocumentRow)) _detail.Content = BuildDocumentEditor();
+        if (_list.SelectedItem is InstructionStep s) _detail.Content = Ui.Column(BuildStepEditor(s), 900);
+        else if (ReferenceEquals(_list.SelectedItem, DocumentRow)) _detail.Content = Ui.Column(BuildDocumentEditor(), 760);
         else _detail.Content = null;
     }
 
@@ -278,7 +289,7 @@ internal sealed class InstructionBuilderWindow : ThemedWindow
     private UIElement BuildStepEditor(InstructionStep s)
     {
         int n = _doc.Steps.IndexOf(s) + 1;
-        var p = new StackPanel { Margin = new Thickness(0, 4, 0, 24), MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left };
+        var p = new StackPanel { Margin = new Thickness(0, 4, 0, 24) };
         p.Children.Add(Ui.Header(CurrentTemplate.FormatStepHeading(n, "").Trim() is { Length: > 0 } h ? h : "Step " + n));
 
         var title = Field(s.Title, v => { s.Title = v; RefreshRowsSoon(); }, hint: StepTextGenerator.Title(s));
@@ -352,7 +363,7 @@ internal sealed class InstructionBuilderWindow : ThemedWindow
 
     private UIElement BuildDocumentEditor()
     {
-        var p = new StackPanel { Margin = new Thickness(0, 4, 0, 24), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
+        var p = new StackPanel { Margin = new Thickness(0, 4, 0, 24) };
         p.Children.Add(Ui.Header("Document"));
         p.Children.Add(Ui.Labeled("Title", Field(_doc.Title, v => { _doc.Title = v; UpdateTitle(); RefreshRowsSoon(); })));
         p.Children.Add(Ui.Labeled("Subtitle", Field(_doc.Subtitle, v => _doc.Subtitle = v)));

@@ -433,7 +433,7 @@ public sealed class EditorWindow : ThemedWindow
         var tools = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
         void Tool(EditorTool t, string icon, string name, string tip)
         {
-            var b = new ToggleButton { Content = IconOver(icon, name), Width = 62, Height = 56, Style = (Style)FindResource("SD.Tool"), ToolTip = tip };
+            var b = new ToolButton { Content = IconOver(icon, name), Width = 62, Height = 56, Style = (Style)FindResource("SD.Tool"), ToolTip = tip };
             Ui.AutomationName(b, name);
             b.Click += (_, _) => { EndTextEdit(true); _canvas.Select(null); _canvas.SetTool(t == EditorTool.Rectangle ? _lastShape : t); SyncToolButtons(); _canvas.Focus(); };
             _toolButtons[t] = b;
@@ -457,7 +457,7 @@ public sealed class EditorWindow : ThemedWindow
         Button Action(string icon, string name, string tip, Action<Button> click)
         {
             // Looks like a tool but does something straight away.
-            var t = new ToggleButton { Content = IconOver(icon, name), Width = 62, Height = 56, Style = (Style)FindResource("SD.Tool"), ToolTip = tip };
+            var t = new ToolButton { Content = IconOver(icon, name), Width = 62, Height = 56, Style = (Style)FindResource("SD.Tool"), ToolTip = tip };
             Ui.AutomationName(t, name);
             var proxy = new Button();
             t.Click += (_, _) => { t.IsChecked = false; click(proxy); };
@@ -647,6 +647,7 @@ public sealed class EditorWindow : ThemedWindow
 
     private void UpdateStatus()
     {
+        if (_video != null) return; // the picture's size and zoom don't apply while a video is showing
         _checker.Width = _canvas.Base.Width;
         _checker.Height = _canvas.Base.Height;
         _statusSize.Text = $"{_canvas.Base.Width} × {_canvas.Base.Height} px" + (_canvas.Doc.Items.Count > 0 ? $"   ·   {_canvas.Doc.Items.Count} annotation{(_canvas.Doc.Items.Count == 1 ? "" : "s")}" : "");

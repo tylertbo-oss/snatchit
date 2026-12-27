@@ -25,6 +25,25 @@ public sealed class LibraryTests : IDisposable
     private static DateTime Now => new(2026, 12, 17, 12, 0, 0, DateTimeKind.Local);
 
     [Fact]
+    public void Adding_a_file_the_folder_scan_already_indexed_updates_that_row()
+    {
+        var path = Path.Combine(_dir, "shot.png");
+        var scanned = new CaptureItem { FilePath = path, Title = "shot", CreatedUtc = DateTime.UtcNow };
+        Assert.True(_lib.TryInsert(scanned));
+        _lib.SetTags(scanned.Id, new[] { "keep" });
+        _lib.SetFavorite(scanned.Id, true);
+
+        var id = _lib.Add(new CaptureItem { FilePath = path, Title = "From the app", CreatedUtc = DateTime.UtcNow });
+
+        Assert.Equal(scanned.Id, id);
+        var item = Assert.Single(_lib.All());
+        Assert.Equal("From the app", item.Title);
+        Assert.True(item.Favorite);
+        Assert.Equal("keep", Assert.Single(item.Tags));
+        Assert.False(_lib.TryInsert(new CaptureItem { FilePath = path.ToUpperInvariant(), CreatedUtc = DateTime.UtcNow }));
+    }
+
+    [Fact]
     public void Search_finds_ocr_text_file_names_tags_and_prefixes()
     {
         var vpn = Add("VPN error.png", ocr: "Connection failed: the remote server returned error 809", app: "rasphone", tags: new[] { "network", "#VPN" });

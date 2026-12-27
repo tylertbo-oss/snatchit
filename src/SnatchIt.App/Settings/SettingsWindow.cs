@@ -58,7 +58,9 @@ public sealed class SettingsWindow : ThemedWindow
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 0, 4, 0) };
             row.Children.Add(Ui.Icon(p.Glyph, 16).Also(i => { i.Margin = new Thickness(0, 0, 14, 0); i.VerticalAlignment = VerticalAlignment.Center; }));
             row.Children.Add(new TextBlock { Text = p.Name, FontSize = 14, VerticalAlignment = VerticalAlignment.Center });
-            _nav.Items.Add(new ListBoxItem { Content = row, Tag = p.Name, Height = 38, Style = (Style)FindResource("SD.NavItem") });
+            var item = new ListBoxItem { Content = row, Tag = p.Name, Height = 38, Style = (Style)FindResource("SD.NavItem") };
+            Ui.AutomationName(item, p.Name);
+            _nav.Items.Add(item);
         }
         _nav.SelectionChanged += (_, _) =>
         {

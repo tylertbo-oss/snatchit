@@ -36,9 +36,8 @@ public sealed class MediaTests : IDisposable
         if (_ff == null) return;
         var support = await _ff.DetectEncodersAsync();
         Assert.True(support.LibX264);
-        // This build lists NVENC encoders but the container has no NVIDIA GPU: the test encode must rule them out.
-        Assert.False(support.AnyNvenc);
-        Assert.Equal("libx264", FfmpegCommands.SelectVideoEncoder(VideoContainer.Mp4, VideoCodec.H264, EncoderPreference.Auto, support));
+        // NVENC is only reported when a test encode works, so whatever it says depends on this PC's graphics card.
+        Assert.Equal(support.H264Nvenc ? "h264_nvenc" : "libx264", FfmpegCommands.SelectVideoEncoder(VideoContainer.Mp4, VideoCodec.H264, EncoderPreference.Auto, support));
         var rtx = support with { H264Nvenc = true, HevcNvenc = true, Av1Nvenc = true };
         Assert.Equal("h264_nvenc", FfmpegCommands.SelectVideoEncoder(VideoContainer.Mp4, VideoCodec.H264, EncoderPreference.Auto, rtx));
         Assert.Equal("av1_nvenc", FfmpegCommands.SelectVideoEncoder(VideoContainer.Mp4, VideoCodec.Av1, EncoderPreference.Hardware, rtx));

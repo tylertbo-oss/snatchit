@@ -70,7 +70,7 @@ public sealed class CapturePanel : ThemedWindow
             var sp = new StackPanel();
             sp.Children.Add(Icons.Get(icon, 22));
             sp.Children.Add(new TextBlock { Text = name, FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 5, 0, 0) });
-            var b = new ToggleButton { Content = sp, Style = (Style)FindResource("SD.SideTab"), Height = 66, Focusable = false };
+            var b = new SnatchIt.App.Editor.ToolButton { Content = sp, Style = (Style)FindResource("SD.SideTab"), Height = 66, Focusable = false };
             Ui.AutomationName(b, name);
             b.Click += (_, _) => Switch(t);
             _tabs[t] = b;

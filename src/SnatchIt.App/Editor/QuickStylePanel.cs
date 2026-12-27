@@ -94,7 +94,7 @@ public static class QuickStylePanel
             var content = new Grid();
             content.Children.Add(new Image { Source = Preview(look, group), Stretch = Stretch.Uniform });
             if (favorite) content.Children.Add(Ui.Icon(Ui.Glyph.StarFilled, 9).Also(i => { i.HorizontalAlignment = HorizontalAlignment.Right; i.VerticalAlignment = VerticalAlignment.Top; i.Margin = new Thickness(0, 2, 2, 0); i.SetResourceReference(TextBlock.ForegroundProperty, "SD.Brand"); }));
-            var b = new ToggleButton { Content = content, Height = 60, Margin = new Thickness(3), IsChecked = on, Background = TileBrush(look), Style = (Style)Application.Current.FindResource("SD.Tile"), ToolTip = favorite ? "Your saved style. Right-click to remove it." : null };
+            var b = new ToolButton { Content = content, Height = 60, Margin = new Thickness(3), IsChecked = on, Background = TileBrush(look), Style = (Style)Application.Current.FindResource("SD.Tile"), ToolTip = favorite ? "Your saved style. Right-click to remove it." : null };
             Ui.AutomationName(b, (favorite ? "Saved " : "") + group + " style");
             b.Click += (_, _) => pick(look);
             if (favorite)

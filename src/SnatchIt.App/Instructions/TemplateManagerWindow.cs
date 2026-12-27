@@ -95,7 +95,7 @@ internal sealed class TemplateManagerWindow : ThemedWindow
     {
         _current = t;
         _dirty = false;
-        _editor.Content = BuildEditor(t);
+        _editor.Content = Ui.Column(BuildEditor(t), 640);
     }
 
     private bool SaveCurrent()
@@ -134,7 +134,7 @@ internal sealed class TemplateManagerWindow : ThemedWindow
 
     private UIElement BuildEditor(DocumentTemplate t)
     {
-        var p = new StackPanel { MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left };
+        var p = new StackPanel();
         p.Children.Add(Ui.Header(t.Name));
         if (t.BuiltIn)
         {

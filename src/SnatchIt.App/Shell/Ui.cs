@@ -91,6 +91,7 @@ public static class Ui
     {
         var b = new Button { Content = glyph == null ? text : Content(glyph, text, 14), Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(4, 0, 0, 0), MinWidth = 80 };
         if (primary && Application.Current.TryFindResource("AccentButtonStyle") is Style s) b.Style = s;
+        if (glyph != null) AutomationName(b, text); // otherwise screen readers hear an unnamed button
         b.Click += (_, _) => onClick();
         return b;
     }
@@ -172,6 +173,15 @@ public static class Ui
         sp.Children.Add(Label(label, secondary: true, size: 12));
         sp.Children.Add(control);
         return sp;
+    }
+
+    /// <summary>Fills the width up to a limit, from the left. A left-aligned panel with a MaxWidth would instead shrink to its content.</summary>
+    public static Grid Column(UIElement content, double maxWidth)
+    {
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = maxWidth });
+        g.Children.Add(content);
+        return g;
     }
 
     public static TextBox TextBox(string text, Action<string>? changed = null, string? placeholder = null)

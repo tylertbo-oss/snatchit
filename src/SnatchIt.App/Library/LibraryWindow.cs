@@ -24,6 +24,8 @@ public sealed class TileVm : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public string Title => Item.Title;
+    /// <summary>The name screen readers give the tile.</summary>
+    public override string ToString() => $"{Title}, {Subtitle}";
     public string Subtitle => Item.Kind switch
     {
         CaptureKind.Video => $"{FormatDuration(Item.DurationMs)} · {Item.CreatedUtc.ToLocalTime():MMM d, h:mm tt}",
@@ -300,6 +302,7 @@ public sealed class LibraryWindow : ThemedWindow
                 Content = row, HorizontalContentAlignment = HorizontalAlignment.Stretch, HorizontalAlignment = HorizontalAlignment.Stretch,
                 Padding = new Thickness(8, 7, 8, 7), Margin = new Thickness(0, 1, 0, 1), BorderThickness = new Thickness(0), Focusable = false,
             };
+            Ui.AutomationName(b, count is { } n ? $"{text}, {n}" : text);
             if (active) b.SetResourceReference(BackgroundProperty, "SD.Selected"); else b.Background = Brushes.Transparent;
             b.Click += (_, _) => { _scope = scope; _scopeName = text; _scopeCollectionId = collectionId; _limit = PageSize; BuildSidebar(); Reload(); };
             if (collectionId is { } id)
@@ -438,6 +441,7 @@ public sealed class LibraryWindow : ThemedWindow
         title.LostFocus += (_, _) => Rename(item, title.Text);
         title.KeyDown += (_, e) => { if (e.Key == Key.Enter) Rename(item, title.Text); };
         sp.Children.Add(title);
+        _titleBox = title;
 
         var actions = new WrapPanel { Margin = new Thickness(-4, 4, 0, 4) };
         actions.Children.Add(Ui.IconButton(item.Kind == CaptureKind.Image ? Ui.Glyph.Pen : Ui.Glyph.Play, item.Kind == CaptureKind.Image ? "Edit" : "Open", () => AppController.OpenItem(item)));
@@ -553,6 +557,15 @@ public sealed class LibraryWindow : ThemedWindow
         catch (Exception ex) { Log.Error("OCR from library", ex); Ui.Error(this, "Couldn't read text", ex.Message); }
     }
 
+    private TextBox? _titleBox;
+
+    private void StartRename()
+    {
+        ShowDetails();
+        // The details pane was just rebuilt, so focus the title once it is on screen.
+        Dispatcher.BeginInvoke(() => { _titleBox?.Focus(); _titleBox?.SelectAll(); }, DispatcherPriority.Input);
+    }
+
     private void Rename(CaptureItem item, string newTitle)
     {
         newTitle = newTitle.Trim();
@@ -562,11 +575,20 @@ public sealed class LibraryWindow : ThemedWindow
             // Rename the file too, so the name matches in Explorer.
             var dir = Path.GetDirectoryName(item.FilePath)!;
             var ext = Path.GetExtension(item.FilePath);
-            var newPath = Core.Settings.FileNameSanitizer.MakeUnique(dir, Core.Settings.FileNameSanitizer.Sanitize(newTitle), ext);
-            if (File.Exists(item.FilePath) && !string.Equals(newPath, item.FilePath, StringComparison.OrdinalIgnoreCase))
+            var name = Core.Settings.FileNameSanitizer.Sanitize(newTitle);
+            // A change of capitals only is the same file to Windows, so don't number it as a second copy.
+            var newPath = string.Equals(name, Path.GetFileNameWithoutExtension(item.FilePath), StringComparison.OrdinalIgnoreCase)
+                ? Path.Combine(dir, name + ext)
+                : Core.Settings.FileNameSanitizer.MakeUnique(dir, name, ext);
+            if (File.Exists(item.FilePath) && !string.Equals(newPath, item.FilePath, StringComparison.Ordinal))
             {
+                var original = AppServices.OriginalPathFor(item.FilePath);
                 File.Move(item.FilePath, newPath);
                 var oldThumb = item.ThumbnailPath;
+                // Instructions are their own project file, and the kept uncropped original is found by the file's path.
+                if (string.Equals(item.ProjectPath, item.FilePath, StringComparison.OrdinalIgnoreCase)) item.ProjectPath = newPath;
+                var movedOriginal = AppServices.OriginalPathFor(newPath);
+                if (File.Exists(original) && movedOriginal != original) File.Move(original, movedOriginal, overwrite: true);
                 item.FilePath = newPath;
                 if (oldThumb != null && File.Exists(oldThumb))
                 {
@@ -618,7 +640,7 @@ public sealed class LibraryWindow : ThemedWindow
         m.Items.Add(colMenu);
         if (_scopeCollectionId is { } cid)
             Add("Remove from this collection", () => { foreach (var s in sel) AppServices.Library.RemoveFromCollection(cid, s.Item.Id); });
-        if (sel.Count == 1) Add("Rename", () => ShowDetails(), null, "F2");
+        if (sel.Count == 1) Add("Rename", StartRename, null, "F2");
         m.Items.Add(new Separator());
         Add(sel.Count == 1 ? "Delete" : $"Delete {sel.Count} captures", () => DeleteSelected(), Ui.Glyph.Delete, "Del");
         return m;
@@ -686,7 +708,7 @@ public sealed class LibraryWindow : ThemedWindow
             case Key.Enter when Keyboard.FocusedElement != _search && Selection().Count == 1: AppController.OpenItem(Selection()[0].Item); e.Handled = true; break;
             case Key.C when ctrl && Keyboard.FocusedElement != _search && Selection().Count > 0: Copy(Selection().Select(s => s.Item)); e.Handled = true; break;
             case Key.A when ctrl && Keyboard.FocusedElement != _search: _grid.SelectAll(); e.Handled = true; break;
-            case Key.F2 when Selection().Count == 1: ShowDetails(); e.Handled = true; break;
+            case Key.F2 when Selection().Count == 1: StartRename(); e.Handled = true; break;
             case Key.Down when Keyboard.FocusedElement == _search && _tiles.Count > 0: _grid.SelectedIndex = 0; (_grid.ItemContainerGenerator.ContainerFromIndex(0) as UIElement)?.Focus(); e.Handled = true; break;
         }
     }

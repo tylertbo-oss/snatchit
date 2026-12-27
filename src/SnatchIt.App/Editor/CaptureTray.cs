@@ -80,7 +80,7 @@ public sealed class CaptureTray : Border
         var glyph = item.Kind switch { CaptureKind.Video => Ui.Glyph.Play, CaptureKind.Gif => Ui.Glyph.Gif, CaptureKind.Instruction => Ui.Glyph.Steps, _ => null };
         if (glyph != null)
             g.Children.Add(new Border { Child = Ui.Icon(glyph, 12).Also(i => i.Foreground = Brushes.White), Background = new SolidColorBrush(Color.FromArgb(0xC8, 0x18, 0x18, 0x18)), CornerRadius = new CornerRadius(4), Padding = new Thickness(6, 3, 6, 3), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(4) });
-        var b = new ToggleButton { Content = g, Width = 132, Height = 84, Margin = new Thickness(4, 0, 4, 0), Style = (Style)Application.Current.FindResource("SD.Tile") };
+        var b = new ToolButton { Content = g, Width = 132, Height = 84, Margin = new Thickness(4, 0, 4, 0), Style = (Style)Application.Current.FindResource("SD.Tile") };
         Ui.AutomationName(b, item.Title);
         b.Click += (_, _) => { b.IsChecked = ((CaptureItem)b.Tag).Id == _current; Opened?.Invoke((CaptureItem)b.Tag); };
         b.PreviewMouseLeftButtonDown += (_, e) => _press = e.GetPosition(this);

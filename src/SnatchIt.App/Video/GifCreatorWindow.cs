@@ -97,7 +97,7 @@ internal sealed class GifCreatorWindow : ThemedWindow
         left.Children.Add(_player);
         root.Children.Add(left);
 
-        var side = new StackPanel { Margin = new Thickness(18, 0, 0, 0) };
+        var side = new StackPanel { Margin = new Thickness(18, 0, 16, 0) }; // room for the scrollbar
         var scroll = new ScrollViewer { Content = side, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Grid.SetColumn(scroll, 1);
         root.Children.Add(scroll);
@@ -108,8 +108,9 @@ internal sealed class GifCreatorWindow : ThemedWindow
             var text = new StackPanel();
             text.Children.Add(Ui.Label(p.Name, size: 13, weight: FontWeights.SemiBold));
             text.Children.Add(Ui.Label(p.Description, secondary: true, size: 12));
-            var b = new ToggleButton
+            var b = new SnatchIt.App.Editor.ToolButton
             {
+                HorizontalAlignment = HorizontalAlignment.Stretch,
                 Content = text,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 Padding = new Thickness(10, 6, 10, 6),

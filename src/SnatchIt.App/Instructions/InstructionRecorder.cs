@@ -288,6 +288,8 @@ internal sealed class InstructionRecorder : IDisposable
             int n = _r.StepCount;
             _count.Text = _r.IsPaused ? $"Paused · {n} step{(n == 1 ? "" : "s")}" : $"Recording steps · {n} captured";
             if (n > 0) _last.Text = n + ". " + _r._doc.Steps[^1].Title;
+            _pause.ToolTip = _r.IsPaused ? "Resume" : "Pause";
+            System.Windows.Automation.AutomationProperties.SetName(_pause, _r.IsPaused ? "Resume" : "Pause");
             _pause.Content = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
