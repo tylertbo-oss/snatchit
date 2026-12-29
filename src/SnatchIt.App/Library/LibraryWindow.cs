@@ -119,7 +119,7 @@ public sealed class LibraryWindow : ThemedWindow
     private readonly TextBox _search = new() { MinWidth = 120, Padding = new Thickness(30, 6, 8, 6), VerticalContentAlignment = VerticalAlignment.Center };
     private readonly StackPanel _sidebar = new();
     private readonly Border _details = new() { Width = 300, BorderThickness = new Thickness(1, 0, 0, 0) };
-    private readonly TextBlock _count = Ui.Label("", true, 12);
+    private readonly TextBlock _count = Ui.Label("", size: Studio.Body, weight: FontWeights.SemiBold);
     private readonly StackPanel _empty = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 380 };
     private readonly Button _retry;
     private readonly Button _more;
@@ -184,7 +184,10 @@ public sealed class LibraryWindow : ThemedWindow
         var searchHost = new Grid();
         searchHost.Children.Add(_search);
         searchHost.Children.Add(Ui.Icon(Ui.Glyph.Search, 14).Also(i => { i.HorizontalAlignment = HorizontalAlignment.Left; i.Margin = new Thickness(10, 0, 0, 0); i.IsHitTestVisible = false; i.SetResourceReference(TextBlock.ForegroundProperty, "SD.TextSecondary"); }));
-        var hint = Ui.Label("Search text in images, names, tags…  (try tag:work, type:video, is:fav, date:week)", true, 13);
+        _search.ToolTip = "Try tag:work, type:video, is:fav, or date:week";
+        var hint = Ui.Label("Search text, tags, or filenames", true, Studio.Body);
+        hint.TextWrapping = TextWrapping.NoWrap;
+        hint.TextTrimming = TextTrimming.CharacterEllipsis;
         hint.IsHitTestVisible = false; hint.Margin = new Thickness(32, 0, 0, 0);
         hint.SetBinding(VisibilityProperty, new Binding("Text") { Source = _search, Converter = new EmptyToVisible() });
         searchHost.Children.Add(hint);
@@ -196,13 +199,17 @@ public sealed class LibraryWindow : ThemedWindow
         var size = new Slider { Minimum = 140, Maximum = 380, Value = 220, Width = 110, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Thumbnail size" };
         Ui.AutomationName(size, "Thumbnail size");
         right.Children.Add(size);
-        DockPanel.SetDock(right, Dock.Right);
-        top.Children.Add(right);
+        var capture = Ui.Button("Capture", () => AppController.TogglePanel(forceShow: true), primary: true, glyph: Ui.Glyph.Add);
+        capture.Margin = new Thickness(Studio.Inset, 0, 0, 0);
+        DockPanel.SetDock(capture, Dock.Right);
+        top.Children.Add(capture);
         top.Children.Add(searchHost);
         DockPanel.SetDock(top, Dock.Top);
         root.Children.Add(top);
 
         var status = new DockPanel { Margin = new Thickness(22, 0, 20, 6) };
+        DockPanel.SetDock(right, Dock.Right);
+        status.Children.Add(right);
         DockPanel.SetDock(_retry, Dock.Right);
         status.Children.Add(_retry);
         status.Children.Add(_count);
