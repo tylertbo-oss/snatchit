@@ -83,7 +83,7 @@ internal sealed class TemplateManagerWindow : ThemedWindow
             name.Children.Add(Ui.Label(t.Name, weight: FontWeights.SemiBold));
             p.Children.Add(name);
             p.Children.Add(Ui.Label(t.BuiltIn ? "Built-in" : "Custom", secondary: true, size: 11));
-            var item = new ListBoxItem { Content = p, Tag = t };
+            var item = new ListBoxItem { Content = p, Tag = t, Style = (Style)FindResource("SD.NavItem") };
             _list.Items.Add(item);
             if (t.Id == selectId) select = item;
         }

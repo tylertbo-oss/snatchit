@@ -106,14 +106,15 @@ internal sealed class GifCreatorWindow : ThemedWindow
         foreach (var p in GifPresets.All)
         {
             var text = new StackPanel();
-            text.Children.Add(Ui.Label(p.Name, size: 13, weight: FontWeights.SemiBold));
+            text.Margin = new Thickness(Studio.Gap, Studio.Tight, Studio.Gap, Studio.Tight);
+            text.Children.Add(Ui.Label(p.Name, size: Studio.Body, weight: FontWeights.SemiBold));
             text.Children.Add(Ui.Label(p.Description, secondary: true, size: 12));
             var b = new SnatchIt.App.Editor.ToolButton
             {
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 Content = text,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Padding = new Thickness(10, 6, 10, 6),
+                Style = (Style)FindResource("SD.Tile"),
                 Margin = new Thickness(0, 0, 0, 6),
                 Tag = p,
             };

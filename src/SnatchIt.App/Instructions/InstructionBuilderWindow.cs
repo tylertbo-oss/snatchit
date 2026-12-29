@@ -134,6 +134,7 @@ internal sealed class InstructionBuilderWindow : ThemedWindow
         _list = new ListBox
         {
             ItemsSource = _rows,
+            ItemContainerStyle = (Style)FindResource("SD.NavItem"),
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             AllowDrop = true,
             BorderThickness = new Thickness(0),
