@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -113,7 +114,7 @@ public sealed class LibraryWindow : ThemedWindow
 {
     private const int PageSize = 300;
 
-    private List<TileVm> _tiles = new();
+    private ObservableCollection<TileVm> _tiles = new();
     private readonly ListBox _grid = new() { SelectionMode = SelectionMode.Extended, BorderThickness = new Thickness(0), Background = Brushes.Transparent };
     private readonly TextBox _search = new() { MinWidth = 120, Padding = new Thickness(30, 6, 8, 6), VerticalContentAlignment = VerticalAlignment.Center };
     private readonly StackPanel _sidebar = new();
@@ -136,7 +137,7 @@ public sealed class LibraryWindow : ThemedWindow
         Title = "SnatchIt Library";
         Width = 1240; Height = 800; MinWidth = 820; MinHeight = 500;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        _more = Ui.Button("Show more", () => { _limit += PageSize; Reload(); });
+        _more = Ui.Button("Show more", () => { _limit += PageSize; Reload(keepSelection: true); });
         _retry = Ui.Button("Retry", () => Reload(keepSelection: true), glyph: Ui.Glyph.Refresh);
         _retry.Visibility = Visibility.Collapsed;
         Content = BuildLayout();
@@ -507,12 +508,17 @@ public sealed class LibraryWindow : ThemedWindow
             if (existing.TryGetValue(it.Id, out var vm)) { vm.Refresh(it); next.Add(vm); }
             else next.Add(new TileVm(it));
         }
-        if (!next.SequenceEqual(_tiles))
+        if (next.Count >= _tiles.Count && next.Take(_tiles.Count).SequenceEqual(_tiles))
         {
-            _tiles = next;
-            _grid.ItemsSource = _tiles;
+            // Keep the current viewport and keyboard focus when Show more adds another page.
+            for (int i = _tiles.Count; i < next.Count; i++) _tiles.Add(next[i]);
         }
-        foreach (var t in _tiles.Where(t => selectedIds.Contains(t.Item.Id))) _grid.SelectedItems.Add(t);
+        else
+        {
+            _tiles = new ObservableCollection<TileVm>(next);
+            _grid.ItemsSource = _tiles;
+            foreach (var t in _tiles.Where(t => selectedIds.Contains(t.Item.Id))) _grid.SelectedItems.Add(t);
+        }
 
         _more.Visibility = hasMore ? Visibility.Visible : Visibility.Collapsed;
         _count.Text = $"{_scopeName} · {(_tiles.Count == 1 ? "1 capture" : $"{_tiles.Count}{(hasMore ? "+" : "")} captures")}" + (string.IsNullOrWhiteSpace(_search.Text) ? "" : " matching your search");
