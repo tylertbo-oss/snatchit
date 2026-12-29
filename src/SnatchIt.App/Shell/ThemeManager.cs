@@ -165,7 +165,7 @@ public class ThemedWindow : Window
         UseLayoutRounding = true;
         SnapsToDevicePixels = true;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
-        try { Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/SnatchIt.ico")); } catch { }
+        try { Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/SnatchIt.ico")); } catch (Exception ex) { Log.Error("Load window icon", ex); }
         SourceInitialized += (_, _) =>
         {
             ThemeManager.ApplyToWindow(this);

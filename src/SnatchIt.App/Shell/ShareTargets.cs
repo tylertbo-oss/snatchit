@@ -42,7 +42,7 @@ public static class ShareTargets
                 using var k = hive.OpenSubKey(@"SOFTWARE\Clients\Mail");
                 if (k?.GetValue("") is string name && name.Length > 0 && !name.Contains("Outlook (new)", StringComparison.OrdinalIgnoreCase)) return true;
             }
-            catch { }
+            catch (Exception ex) { Log.Error("Read default mail client", ex); }
         }
         return false;
     }
@@ -149,7 +149,7 @@ public static class ShareTargets
             double scale = Math.Min(1, Math.Min(sw * 0.92 / w, sh * 0.92 / h));
             w *= scale; h *= scale;
             slide.Shapes.AddPicture(path, 0, -1, (sw - w) / 2, (sh - h) / 2, w, h); // linked: no, saved with document: yes
-            try { pp.ActiveWindow.View.GotoSlide(index); pp.ActiveWindow.Activate(); } catch { }
+            try { pp.ActiveWindow.View.GotoSlide(index); pp.ActiveWindow.Activate(); } catch (Exception ex) { Log.Error("Activate PowerPoint slide", ex); }
             return null;
         }
         catch (Exception ex)
@@ -166,7 +166,7 @@ public static class ShareTargets
     {
         var dlg = new PrintDialog();
         try { dlg.PrintTicket.PageOrientation = image.PixelWidth > image.PixelHeight ? PageOrientation.Landscape : PageOrientation.Portrait; }
-        catch { }
+        catch (Exception ex) { Log.Error("Choose print orientation", ex); }
         if (dlg.ShowDialog() != true) return;
         double pageW = dlg.PrintableAreaWidth, pageH = dlg.PrintableAreaHeight, margin = 36; // half an inch
         double w = image.PixelWidth, h = image.PixelHeight; // print at 96 pixels per inch, like the screen

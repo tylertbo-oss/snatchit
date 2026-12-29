@@ -309,7 +309,7 @@ internal sealed class VideoPlayerPanel : Grid
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { Log.Error("Building the frame strip", ex); }
-        finally { try { Directory.Delete(dir, true); } catch { } }
+        finally { try { Directory.Delete(dir, true); } catch (Exception ex) { Log.Error("Remove temporary video frames", ex); } }
     }
 
     public void TogglePlay() { if (_playing) Pause(); else Play(); }

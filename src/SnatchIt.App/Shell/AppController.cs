@@ -379,6 +379,6 @@ public static class AppController
             foreach (var f in Directory.EnumerateFiles(AppServices.TempDirectory))
                 if (File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddDays(-2)) File.Delete(f);
         }
-        catch { }
+        catch (Exception ex) { Log.Error("Remove old temporary files", ex); }
     }
 }

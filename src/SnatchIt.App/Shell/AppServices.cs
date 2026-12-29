@@ -200,7 +200,7 @@ public static class AppServices
             foreach (var f in Directory.EnumerateFiles(TempDirectory))
                 if (File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddDays(-2)) File.Delete(f);
         }
-        catch (Exception) { /* best effort */ }
+        catch (Exception ex) { Log.Error("Clean temporary files", ex); }
     }
 
     public static void OpenInExplorer(string path)
@@ -210,13 +210,13 @@ public static class AppServices
             if (File.Exists(path)) Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = false });
             else if (Directory.Exists(path)) Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = false });
         }
-        catch (Exception ex) { Log.Error("Explorer failed", ex); }
+        catch (Exception ex) { Log.Error("Explorer failed", ex); Notifier.Error("Couldn't open the folder", "Check that the folder is still available."); }
     }
 
     public static void OpenWithShell(string path)
     {
         try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
-        catch (Exception ex) { Log.Error("Open failed: " + path, ex); }
+        catch (Exception ex) { Log.Error("Open failed: " + path, ex); Notifier.Error("Couldn't open this item", "Check the file or link and its default app in Windows."); }
     }
 }
 
@@ -242,7 +242,7 @@ public static class Log
                 File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{level}] {message}{Environment.NewLine}");
             }
         }
-        catch (Exception) { }
+        catch (Exception ex) { Debug.WriteLine(ex); }
         Debug.WriteLine($"[{level}] {message}");
     }
 }

@@ -116,7 +116,7 @@ public static class LibraryMaintenance
         else foreach (var f in files) { try { File.Delete(f); } catch (Exception ex) { Log.Error("Delete " + f, ex); } }
         foreach (var i in list)
         {
-            if (i.ThumbnailPath != null) { try { File.Delete(i.ThumbnailPath); } catch { } }
+            if (i.ThumbnailPath != null) { try { File.Delete(i.ThumbnailPath); } catch (Exception ex) { Log.Error("Remove cached thumbnail", ex); } }
             if (!File.Exists(i.FilePath)) AppServices.Library.Delete(i.Id);
         }
     }
