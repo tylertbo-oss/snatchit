@@ -9,12 +9,24 @@
     <SolidColorBrush x:Key="SD.BrandHover" Color="#FF5E43" />
     <SolidColorBrush x:Key="SD.BrandPressed" Color="#CC3620" />
 
+    <Style x:Key="SD.Focus" TargetType="Control">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border BorderThickness="2" BorderBrush="{DynamicResource SD.Text}"
+                            CornerRadius="{StaticResource SD.RadiusSmall}" IsHitTestVisible="False" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="{x:Static SystemParameters.FocusVisualStyleKey}" TargetType="Control" BasedOn="{StaticResource SD.Focus}" />
+
     <!-- The one loud button: starts a capture. -->
     <Style x:Key="SD.CaptureButton" TargetType="Button">
         <Setter Property="Foreground" Value="{DynamicResource SD.OnAccent}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SD.Focus}" />
         <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
         <Setter Property="RenderTransform"><Setter.Value><ScaleTransform /></Setter.Value></Setter>
         <Setter Property="Template">
@@ -46,7 +58,7 @@
     <!-- Big labelled tool: icon over name, with a bar under the one in use. -->
     <Style x:Key="SD.Tool" TargetType="ToggleButton">
         <Setter Property="Foreground" Value="{DynamicResource SD.Text}" />
-        <Setter Property="Focusable" Value="False" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SD.Focus}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
@@ -72,7 +84,7 @@
     <!-- On/off switch: the thumb slides and grows a little under the pointer. -->
     <Style x:Key="SD.Switch" TargetType="CheckBox">
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SD.Focus}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
@@ -102,7 +114,7 @@
     <Style x:Key="SD.Segment" TargetType="ToggleButton">
         <Setter Property="Foreground" Value="{DynamicResource SD.TextSecondary}" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SD.Focus}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
@@ -123,7 +135,7 @@
     <Style x:Key="SD.SideTab" TargetType="ToggleButton">
         <Setter Property="Foreground" Value="{DynamicResource SD.TextSecondary}" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SD.Focus}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
@@ -139,13 +151,13 @@
         </Setter>
     </Style>
 
-    <!-- Filled chip (presets, footer links): eases in a soft highlight and gives a little when pressed. -->
+    <!-- Filled chip for presets and footer links. -->
     <Style x:Key="SD.Chip" TargetType="Button">
         <Setter Property="Foreground" Value="{DynamicResource SD.Text}" />
         <Setter Property="Background" Value="{DynamicResource SD.SurfaceAlt}" />
         <Setter Property="BorderBrush" Value="{DynamicResource SD.Stroke}" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SD.Focus}" />
         <Setter Property="Padding" Value="12,8" />
         <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
         <Setter Property="RenderTransform"><Setter.Value><ScaleTransform /></Setter.Value></Setter>
@@ -181,7 +193,7 @@
         <Setter Property="Padding" Value="{StaticResource SD.Padding}" />
     </Style>
 
-    <!-- Quiet text button with the same easing, for the footer. -->
+    <!-- Quiet text button, for the footer. -->
     <Style x:Key="SD.Ghost" TargetType="Button" BasedOn="{StaticResource SD.Chip}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
@@ -192,7 +204,7 @@
     <!-- Settings sidebar item: a thin brand marker, like Windows Settings. -->
     <Style x:Key="SD.NavItem" TargetType="ListBoxItem">
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SD.Focus}" />
         <Setter Property="Foreground" Value="{DynamicResource SD.Text}" />
         <Setter Property="Template">
             <Setter.Value>
@@ -218,7 +230,7 @@
     <!-- Picture tiles: quick styles and recent captures. -->
     <Style x:Key="SD.Tile" TargetType="ToggleButton">
         <Setter Property="Foreground" Value="{DynamicResource SD.Text}" />
-        <Setter Property="Focusable" Value="False" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SD.Focus}" />
         <Setter Property="Background" Value="{DynamicResource SD.SurfaceAlt}" />
         <Setter Property="Template">
             <Setter.Value>

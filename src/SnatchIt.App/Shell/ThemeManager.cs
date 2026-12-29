@@ -20,6 +20,11 @@ public static class ThemeManager
 
     public static void Initialize()
     {
+        SystemParameters.StaticPropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SystemParameters.HighContrast))
+                Application.Current?.Dispatcher.BeginInvoke(() => Apply(AppServices.Settings.Theme));
+        };
         SystemEvents.UserPreferenceChanged += (_, e) =>
         {
             if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color or UserPreferenceCategory.VisualStyle)
@@ -52,21 +57,33 @@ public static class ThemeManager
         {
             // Never ThemeMode.System: WPF and SnatchIt can read Windows' setting differently, which leaves
             // pale text on pale windows. One answer, used for both.
-            app.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
+            app.ThemeMode = SystemParameters.HighContrast ? ThemeMode.None : dark ? ThemeMode.Dark : ThemeMode.Light;
         }
         catch (Exception ex) { Log.Error("Fluent theme unavailable", ex); }
 
         IsDark = dark;
         var res = app.Resources;
         foreach (var (key, color) in Palette(dark))
-            res[key] = Frozen(color);
+            res[key] = SystemParameters.HighContrast ? ContrastBrush(key) : Frozen(color);
+        res["SD.Brand"] = SystemParameters.HighContrast ? SystemColors.WindowTextBrush : Frozen(Color.FromRgb(0xF0, 0x44, 0x2A));
         res["SD.AccentColor"] = Accent();
         res["SD.Accent"] = Frozen(Accent());
         foreach (Window w in app.Windows) ApplyToWindow(w);
         ThemeChanged?.Invoke(null, EventArgs.Empty);
     }
 
-    public static Color Accent() => IsDark ? Color.FromRgb(0xFF, 0x87, 0x6D) : Color.FromRgb(0xBD, 0x32, 0x1D);
+    private static SolidColorBrush ContrastBrush(string key) => key switch
+    {
+        "SD.Window" or "SD.Surface" or "SD.SurfaceAlt" or "SD.Sidebar" or "SD.Canvas"
+            or "SD.Toolbar" or "SD.Checker1" or "SD.Checker2" => SystemColors.WindowBrush,
+        "SD.OnAccent" => SystemColors.HighlightTextBrush,
+        // Keep ordinary text legible on selection fills. The selection marker uses Highlight.
+        "SD.Hover" or "SD.Pressed" or "SD.Selected" => SystemColors.WindowBrush,
+        _ => SystemColors.WindowTextBrush
+    };
+
+    public static Color Accent() => SystemParameters.HighContrast ? SystemColors.HighlightColor :
+        IsDark ? Color.FromRgb(0xFF, 0x87, 0x6D) : Color.FromRgb(0xBD, 0x32, 0x1D);
 
     private static SolidColorBrush Frozen(Color c)
     {
