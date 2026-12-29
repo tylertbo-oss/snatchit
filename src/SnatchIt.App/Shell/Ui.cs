@@ -1,4 +1,5 @@
 ﻿using System.Windows;
+using SnatchIt.App.Editor;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
@@ -211,18 +212,17 @@ public static class Ui
     /// <summary>Swatches plus a hex box. Transparent appears as a crossed square.</summary>
     public static FrameworkElement ColorPicker(string label, Color value, Action<Color> changed, bool allowTransparent = true)
     {
-        var root = new StackPanel { Margin = new Thickness(0, 2, 0, 4) };
-        root.Children.Add(Label(label, secondary: true, size: 12));
-        var wrap = new WrapPanel { Margin = new Thickness(0, 4, 0, 4) };
+        var root = new StackPanel { MaxWidth = 300, Margin = new Thickness(0, Studio.Tight, 0, 0) };
+        var grid = new UniformGrid { Columns = 6, Margin = new Thickness(-2, Studio.Tight, -2, Studio.Gap) };
         var hex = new TextBox { Width = 92, Margin = new Thickness(0, 2, 0, 0), Text = Hex(value) };
         AutomationName(hex, label + " hex");
-        var swatches = new List<(Border Border, Color Color)>();
+        var swatches = new List<(ToolButton Button, Color Color)>();
         bool updating = false;
 
         void Mark(Color c)
         {
             foreach (var (b, col) in swatches)
-                b.BorderThickness = new Thickness(col == c ? 2.5 : 1);
+                b.IsChecked = col == c;
         }
 
         void Set(Color c, bool fromHex = false)
@@ -235,26 +235,33 @@ public static class Ui
             changed(c);
         }
 
-        foreach (var c in Palette)
+        foreach (var swatch in Palette)
         {
-            if (c.A == 0 && !allowTransparent) continue;
-            var inner = new Grid();
+            // Keep both rows full when the annotation requires an opaque color.
+            var c = !allowTransparent && swatch.A == 0 ? Colors.Teal : swatch;
+            string name = c.A == 0 ? "No color" : Hex(c);
+            var chip = new Border
+            {
+                Background = new SolidColorBrush(c), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(Studio.Tight),
+            }.Brush(Border.BorderBrushProperty, "SD.StrokeStrong");
             if (c.A == 0)
+                chip.Child = new Line
+                {
+                    X1 = 0, X2 = 1, Y1 = 1, Y2 = 0, Stretch = Stretch.Fill,
+                    Margin = new Thickness(Studio.Tight), StrokeThickness = 2,
+                }.Brush(Shape.StrokeProperty, "SD.Danger");
+
+            var button = new ToolButton
             {
-                inner.Children.Add(new Line { X1 = 3, Y1 = 19, X2 = 19, Y2 = 3, StrokeThickness = 1.5, Stroke = Brushes.IndianRed });
-            }
-            var b = new Border
-            {
-                Width = 22, Height = 22, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 6, 6),
-                Background = new SolidColorBrush(c), Child = inner, Cursor = Cursors.Hand,
-                ToolTip = c.A == 0 ? "None" : Hex(c),
+                Content = chip, Height = 34, MinWidth = 30, Margin = new Thickness(2),
+                Style = (Style)Application.Current.FindResource("SD.Tile"),
+                Cursor = Cursors.Hand, ToolTip = name,
             };
-            b.SetResourceReference(Border.BorderBrushProperty, "SD.StrokeStrong");
-            AutomationName(b, c.A == 0 ? "No color" : Hex(c));
-            var captured = c;
-            b.MouseLeftButtonUp += (_, _) => Set(captured);
-            swatches.Add((b, c));
-            wrap.Children.Add(b);
+            AutomationName(button, $"{label}, {name}");
+            button.Click += (_, _) => Set(c);
+            swatches.Add((button, c));
+            grid.Children.Add(button);
         }
         Mark(value);
         hex.TextChanged += (_, _) =>
@@ -262,14 +269,17 @@ public static class Ui
             if (updating) return;
             if (TryParseColor(hex.Text, out var c)) Set(c, fromHex: true);
         };
-        root.Children.Add(wrap);
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        var row = new DockPanel();
+        DockPanel.SetDock(hex, Dock.Right);
         row.Children.Add(hex);
-        var preview = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(4), Margin = new Thickness(8, 2, 0, 0), BorderThickness = new Thickness(1) };
+        var preview = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(Studio.Tight), Margin = new Thickness(Studio.Gap, 2, Studio.Gap, 0), BorderThickness = new Thickness(1) };
         preview.SetResourceReference(Border.BorderBrushProperty, "SD.StrokeStrong");
         preview.SetBinding(Border.BackgroundProperty, new Binding("Text") { Source = hex, Converter = new HexToBrush() });
+        DockPanel.SetDock(preview, Dock.Right);
         row.Children.Add(preview);
+        row.Children.Add(Label(label, size: Studio.Body, weight: FontWeights.SemiBold));
         root.Children.Add(row);
+        root.Children.Add(grid);
         return root;
     }
 
