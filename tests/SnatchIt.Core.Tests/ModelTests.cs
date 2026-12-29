@@ -196,6 +196,25 @@ public class SettingsTests
     }
 
     [Fact]
+    public void Sampled_colors_and_custom_shortcut_round_trip_locally()
+    {
+        var dir = Tools.TempDir();
+        try
+        {
+            var store = new SettingsStore(Path.Combine(dir, "settings.json"));
+            var settings = store.Load();
+            settings.RecentColors = ["#aa2244", "#AA2244", "invalid", "#FCBE00"];
+            settings.Hotkeys[HotkeyAction.PickColor] = HotkeyGesture.Parse("Ctrl+Alt+K");
+            store.Save(settings);
+            var loaded = store.Load();
+            Assert.Equal(new[] { "#AA2244", "#FCBE00" }, loaded.RecentColors);
+            Assert.Equal("Ctrl+Alt+K", loaded.Hotkeys[HotkeyAction.PickColor].ToString());
+            Assert.True(loaded.CheckForUpdates);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
     public void Default_hotkeys_cover_every_action_without_conflicts()
     {
         var s = new AppSettings();

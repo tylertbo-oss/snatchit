@@ -206,7 +206,7 @@ public sealed class AppSettings
     public void Normalize()
     {
         Presets ??= CapturePreset.Defaults();
-        RecentColors ??= new();
+        RecentColors = Util.ColorSamples.Recent(RecentColors);
         foreach (var (action, shortcut) in DefaultHotkeys())
         {
             // An upgrade must never take a shortcut from an existing command or preset.
