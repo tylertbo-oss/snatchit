@@ -536,15 +536,27 @@ public sealed class SettingsWindow : ThemedWindow
     }
 }
 
-/// <summary>A Windows 11-style on/off switch: a CheckBox restyled by the Fluent theme's ToggleSwitch style when present.</summary>
+/// <summary>Keyboard-accessible switch with a short, optional thumb transition.</summary>
 public sealed class ToggleSwitch : CheckBox
 {
+    private readonly TranslateTransform _slide = new();
+
+    public override void OnApplyTemplate()
+    {
+        base.OnApplyTemplate();
+        if (GetTemplateChild("Thumb") is FrameworkElement thumb)
+        {
+            thumb.RenderTransform = _slide;
+            Motion.SlideTo(_slide, IsChecked == true ? 20 : 0, animate: false);
+        }
+    }
+
     public ToggleSwitch(bool value, Action<bool> changed)
     {
         IsChecked = value;
         Style = (Style)Application.Current.FindResource("SD.Switch");
-        Checked += (_, _) => changed(true);
-        Unchecked += (_, _) => changed(false);
+        Checked += (_, _) => { Motion.SlideTo(_slide, 20); changed(true); };
+        Unchecked += (_, _) => { Motion.SlideTo(_slide, 0); changed(false); };
     }
 }
 
