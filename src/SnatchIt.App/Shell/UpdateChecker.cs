@@ -49,16 +49,41 @@ public static class UpdateChecker
             if (info == null) return "Couldn't reach GitHub. Try again later.";
             if (!info.IsNewerThan(Current)) return $"You have the newest version ({Current.ToString(3)}).";
             if (info.InstallerUrl == null) { AppServices.OpenWithShell(info.PageUrl); return $"SnatchIt {info.Version.ToString(3)} is out. The download page is open."; }
-            var file = Path.Combine(Path.GetTempPath(), $"SnatchIt-Setup-{info.Version.ToString(3)}.exe");
-            using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) })
+            const string refused = "The installer couldn't be verified. No update was started.";
+            if (info.ChecksumsUrl == null || info.InstallerName == null) return refused;
+            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd($"SnatchIt/{Current.ToString(3)}");
+            var sums = await http.GetStringAsync(info.ChecksumsUrl);
+            if (UpdateInfo.ExpectedHash(sums, info.InstallerName) is not { } expected) return refused;
+
+            var dir = Directory.CreateTempSubdirectory("SnatchIt-");
+            var file = Path.Combine(dir.FullName, $"SnatchIt-Setup-{info.Version.ToString(3)}.exe");
+            bool started = false;
+            try
             {
-                http.DefaultRequestHeaders.UserAgent.ParseAdd($"SnatchIt/{Current.ToString(3)}");
-                await using var src = await http.GetStreamAsync(info.InstallerUrl);
-                await using var dst = File.Create(file);
-                await src.CopyToAsync(dst);
+                await using (var src = await http.GetStreamAsync(info.InstallerUrl))
+                await using (var dst = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    await src.CopyToAsync(dst);
+
+                // Deny writes and deletion from verification through launch.
+                await using var locked = File.OpenRead(file);
+                if (!await UpdateInfo.VerifyAsync(locked, expected))
+                {
+                    Log.Info("Installer checksum mismatch for " + info.Version);
+                    return refused;
+                }
+                using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = true });
+                started = process != null;
+                return started ? $"Installing SnatchIt {info.Version.ToString(3)}…" : "The installer couldn't start.";
             }
-            AppServices.OpenWithShell(file); // the installer closes SnatchIt, updates it and starts it again
-            return $"Installing SnatchIt {info.Version.ToString(3)}â€¦";
+            finally
+            {
+                if (!started)
+                {
+                    try { File.Delete(file); dir.Delete(); }
+                    catch (Exception ex) { Log.Error("Remove incomplete update", ex); }
+                }
+            }
         }
         catch (Exception ex) { Log.Error("Update", ex); return "The update didn't download. You can get it from the releases page."; }
     }
