@@ -217,11 +217,16 @@ public sealed class LibraryWindow : ThemedWindow
         tileStyle.Setters.Add(new Setter(HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
         tileStyle.Setters.Add(new Setter(VerticalContentAlignmentProperty, VerticalAlignment.Stretch));
         tileStyle.Setters.Add(new Setter(PaddingProperty, new Thickness(6)));
+        tileStyle.Setters.Add(new Setter(BorderThicknessProperty, new Thickness(2)));
+        var focus = new Trigger { Property = IsKeyboardFocusWithinProperty, Value = true };
+        focus.Setters.Add(new Setter(BorderBrushProperty, new DynamicResourceExtension("SD.Accent")));
+        tileStyle.Triggers.Add(focus);
         _grid.ItemContainerStyle = tileStyle;
+        Ui.AutomationName(_grid, "Captures");
         ScrollViewer.SetHorizontalScrollBarVisibility(_grid, ScrollBarVisibility.Disabled);
         _grid.Padding = new Thickness(12, 0, 12, 12);
         _grid.SelectionChanged += (_, _) => ShowDetails();
-        _grid.MouseDoubleClick += (_, e) => { if (ItemUnder(e) is { } t) AppController.OpenItem(t.Item); };
+        _grid.MouseDoubleClick += (_, e) => { if (!FromAction(e) && ItemUnder(e) is { } t) AppController.OpenItem(t.Item); };
         _grid.ContextMenuOpening += (_, e) => { if (Selection().Count == 0) e.Handled = true; else _grid.ContextMenu = ItemMenu(); };
         _grid.ContextMenu = new ContextMenu();
         _grid.PreviewMouseMove += OnDragOut;
@@ -259,7 +264,7 @@ public sealed class LibraryWindow : ThemedWindow
 
         var frame = new FrameworkElementFactory(typeof(Grid));
         var bg = new FrameworkElementFactory(typeof(Border));
-        bg.SetValue(Border.CornerRadiusProperty, new CornerRadius(6));
+        bg.SetValue(Border.CornerRadiusProperty, new CornerRadius(Studio.Radius));
         bg.SetResourceReference(Border.BackgroundProperty, "SD.Canvas");
         frame.AppendChild(bg);
         var img = new FrameworkElementFactory(typeof(Image));
@@ -283,8 +288,8 @@ public sealed class LibraryWindow : ThemedWindow
         frame.AppendChild(placeholder);
 
         var badge = new FrameworkElementFactory(typeof(Border));
-        badge.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
-        badge.SetValue(Border.BackgroundProperty, new SolidColorBrush(Color.FromArgb(0xB0, 0, 0, 0)));
+        badge.SetValue(Border.CornerRadiusProperty, new CornerRadius(Studio.Tight));
+        badge.SetResourceReference(Border.BackgroundProperty, "SD.Toolbar");
         badge.SetValue(Border.PaddingProperty, new Thickness(5, 2, 5, 2));
         badge.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Left);
         badge.SetValue(VerticalAlignmentProperty, VerticalAlignment.Bottom);
@@ -293,7 +298,7 @@ public sealed class LibraryWindow : ThemedWindow
         var badgeIcon = new FrameworkElementFactory(typeof(TextBlock));
         badgeIcon.SetBinding(TextBlock.TextProperty, new Binding(nameof(TileVm.KindGlyph)));
         badgeIcon.SetValue(TextBlock.FontFamilyProperty, Ui.IconFont);
-        badgeIcon.SetValue(TextBlock.ForegroundProperty, Brushes.White);
+        badgeIcon.SetResourceReference(TextBlock.ForegroundProperty, "SD.Text");
         badgeIcon.SetValue(TextBlock.FontSizeProperty, 12.0);
         badge.AppendChild(badgeIcon);
         frame.AppendChild(badge);
@@ -302,24 +307,40 @@ public sealed class LibraryWindow : ThemedWindow
         star.SetValue(TextBlock.TextProperty, Ui.Glyph.StarFilled);
         star.SetValue(TextBlock.FontFamilyProperty, Ui.IconFont);
         star.SetValue(TextBlock.FontSizeProperty, 14.0);
-        star.SetValue(TextBlock.ForegroundProperty, new SolidColorBrush(Color.FromRgb(0xFF, 0xC4, 0x00)));
+        star.SetResourceReference(TextBlock.ForegroundProperty, "SD.Accent");
         star.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Right);
         star.SetValue(VerticalAlignmentProperty, VerticalAlignment.Top);
         star.SetValue(MarginProperty, new Thickness(10));
         star.SetBinding(VisibilityProperty, new Binding(nameof(TileVm.FavoriteVisibility)));
         frame.AppendChild(star);
+        var actions = new FrameworkElementFactory(typeof(TileActions));
+        var showActions = new Style(typeof(TileActions));
+        showActions.Setters.Add(new Setter(VisibilityProperty, Visibility.Collapsed));
+        foreach (string property in new[] { nameof(IsMouseOver), nameof(IsKeyboardFocusWithin) })
+        {
+            var trigger = new DataTrigger
+            {
+                Binding = new Binding(property) { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(ListBoxItem), 1) },
+                Value = true,
+            };
+            trigger.Setters.Add(new Setter(VisibilityProperty, Visibility.Visible));
+            showActions.Triggers.Add(trigger);
+        }
+        actions.SetValue(StyleProperty, showActions);
+        frame.AppendChild(actions);
 
         var title = new FrameworkElementFactory(typeof(TextBlock));
         title.SetBinding(TextBlock.TextProperty, new Binding(nameof(TileVm.Title)));
         title.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
-        title.SetValue(TextBlock.FontSizeProperty, 12.5);
+        title.SetValue(TextBlock.FontSizeProperty, (double)Studio.Body);
+        title.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
         title.SetValue(MarginProperty, new Thickness(2, 6, 2, 0));
         var caption = new FrameworkElementFactory(typeof(StackPanel));
         caption.SetValue(DockPanel.DockProperty, Dock.Bottom);
         caption.AppendChild(title);
         var sub = new FrameworkElementFactory(typeof(TextBlock));
         sub.SetBinding(TextBlock.TextProperty, new Binding(nameof(TileVm.Subtitle)));
-        sub.SetValue(TextBlock.FontSizeProperty, 11.0);
+        sub.SetValue(TextBlock.FontSizeProperty, (double)Studio.Small);
         sub.SetResourceReference(TextBlock.ForegroundProperty, "SD.TextSecondary");
         sub.SetValue(MarginProperty, new Thickness(2, 1, 2, 2));
         sub.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
@@ -329,10 +350,37 @@ public sealed class LibraryWindow : ThemedWindow
         return new DataTemplate { VisualTree = root };
     }
 
+    // Read DataContext at click time. A recycled tile may now show a different capture.
+    public sealed class TileActions : Border
+    {
+        public TileActions()
+        {
+            HorizontalAlignment = HorizontalAlignment.Right;
+            VerticalAlignment = VerticalAlignment.Top;
+            Margin = new Thickness(Studio.Tight);
+            CornerRadius = new CornerRadius(Studio.Radius);
+            SetResourceReference(BackgroundProperty, "SD.SurfaceAlt");
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            Child = row;
+            void Add(string glyph, string label, Action<CaptureItem> action)
+            {
+                var button = Ui.IconButton(glyph, label, () =>
+                {
+                    if (DataContext is TileVm vm) action(vm.Item);
+                }, size: Studio.Body);
+                button.Focusable = true;
+                row.Children.Add(button);
+            }
+            Add(Ui.Glyph.Copy, "Copy", item => Copy([item]));
+            Add(Ui.Glyph.Folder, "Show in folder", item => AppServices.OpenInExplorer(item.FilePath));
+        }
+    }
+
     // ---------------- sidebar ----------------
 
     private void BuildSidebar()
     {
+        bool restoreFocus = _sidebar.IsKeyboardFocusWithin;
         _sidebar.Children.Clear();
         var stats = AppServices.Library.Stats();
         void Nav(string glyph, string text, string scope, int? count = null, long? collectionId = null)
@@ -347,7 +395,7 @@ public sealed class LibraryWindow : ThemedWindow
             var b = new Button
             {
                 Content = row, HorizontalContentAlignment = HorizontalAlignment.Stretch, HorizontalAlignment = HorizontalAlignment.Stretch,
-                Padding = new Thickness(8, 7, 8, 7), Margin = new Thickness(0, 1, 0, 1), BorderThickness = new Thickness(0), Focusable = false,
+                Padding = new Thickness(8, 7, 8, 7), Margin = new Thickness(0, 1, 0, 1), BorderThickness = new Thickness(0),
             };
             Ui.AutomationName(b, count is { } n ? $"{text}, {n}" : text);
             if (active) b.SetResourceReference(BackgroundProperty, "SD.Selected"); else b.Background = Brushes.Transparent;
@@ -368,6 +416,7 @@ public sealed class LibraryWindow : ThemedWindow
                 b.Drop += (_, e) => { if (e.Data.GetData(typeof(long[])) is long[] ids) foreach (var i in ids) AppServices.Library.AddToCollection(id, i); };
             }
             _sidebar.Children.Add(b);
+            if (restoreFocus && active) b.Focus();
         }
 
         Nav(Ui.Glyph.Library, "All captures", "", stats.Count);
@@ -752,11 +801,17 @@ public sealed class LibraryWindow : ThemedWindow
             case Key.F when ctrl: _search.Focus(); _search.SelectAll(); e.Handled = true; break;
             case Key.Escape when Keyboard.FocusedElement == _search && _search.Text.Length > 0: _search.Clear(); e.Handled = true; break;
             case Key.Delete when Keyboard.FocusedElement != _search: DeleteSelected(); e.Handled = true; break;
-            case Key.Enter when Keyboard.FocusedElement != _search && Selection().Count == 1: AppController.OpenItem(Selection()[0].Item); e.Handled = true; break;
+            case Key.Enter when Keyboard.FocusedElement is ListBoxItem && Selection().Count == 1: AppController.OpenItem(Selection()[0].Item); e.Handled = true; break;
             case Key.C when ctrl && Keyboard.FocusedElement != _search && Selection().Count > 0: Copy(Selection().Select(s => s.Item)); e.Handled = true; break;
             case Key.A when ctrl && Keyboard.FocusedElement != _search: _grid.SelectAll(); e.Handled = true; break;
             case Key.F2 when Selection().Count == 1: StartRename(); e.Handled = true; break;
-            case Key.Down when Keyboard.FocusedElement == _search && _tiles.Count > 0: _grid.SelectedIndex = 0; (_grid.ItemContainerGenerator.ContainerFromIndex(0) as UIElement)?.Focus(); e.Handled = true; break;
+            case Key.Down when Keyboard.FocusedElement == _search && _tiles.Count > 0:
+                _grid.SelectedIndex = 0;
+                _grid.ScrollIntoView(_tiles[0]);
+                _grid.UpdateLayout();
+                (_grid.ItemContainerGenerator.ContainerFromIndex(0) as UIElement)?.Focus();
+                e.Handled = true;
+                break;
         }
     }
 
@@ -764,8 +819,16 @@ public sealed class LibraryWindow : ThemedWindow
 
     private Point _dragStart;
 
+    private static bool FromAction(MouseEventArgs e)
+    {
+        for (var d = e.OriginalSource as Visual; d != null && d is not ListBoxItem; d = VisualTreeHelper.GetParent(d) as Visual)
+            if (d is ButtonBase) return true;
+        return false;
+    }
+
     private void OnDragOut(object sender, MouseEventArgs e)
     {
+        if (FromAction(e)) return;
         if (e.LeftButton != MouseButtonState.Pressed || Selection().Count == 0) return;
         var p = e.GetPosition(_grid);
         if (Math.Abs(p.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(p.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
