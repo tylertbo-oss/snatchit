@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using SnatchIt.App.Editor;
+using SnatchIt.Core.Util;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
@@ -235,10 +236,8 @@ public static class Ui
             changed(c);
         }
 
-        foreach (var swatch in Palette)
+        void AddSwatch(UniformGrid target, Color c)
         {
-            // Keep both rows full when the annotation requires an opaque color.
-            var c = !allowTransparent && swatch.A == 0 ? Colors.Teal : swatch;
             string name = c.A == 0 ? "No color" : Hex(c);
             var chip = new Border
             {
@@ -261,8 +260,12 @@ public static class Ui
             AutomationName(button, $"{label}, {name}");
             button.Click += (_, _) => Set(c);
             swatches.Add((button, c));
-            grid.Children.Add(button);
+            target.Children.Add(button);
         }
+
+        // Keep both rows full when the annotation requires an opaque color.
+        foreach (var c in Palette)
+            AddSwatch(grid, !allowTransparent && c.A == 0 ? Colors.Teal : c);
         Mark(value);
         hex.TextChanged += (_, _) =>
         {
@@ -280,6 +283,26 @@ public static class Ui
         row.Children.Add(Label(label, size: Studio.Body, weight: FontWeights.SemiBold));
         root.Children.Add(row);
         root.Children.Add(grid);
+
+        var heading = Label("Recent colors", secondary: true, size: Studio.Small);
+        var recent = new UniformGrid { Columns = ColorSamples.Capacity, Margin = grid.Margin };
+        root.Children.Add(heading);
+        root.Children.Add(recent);
+        void RefreshRecent()
+        {
+            swatches.RemoveRange(Palette.Length, recent.Children.Count);
+            recent.Children.Clear();
+            foreach (var sample in ColorSamples.Recent(AppServices.Settings.RecentColors))
+                if (TryParseColor(sample, out var c)) AddSwatch(recent, c);
+            heading.Visibility = recent.Visibility = recent.Children.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            if (TryParseColor(hex.Text, out var selected)) Mark(selected);
+        }
+        root.Loaded += (_, _) =>
+        {
+            SampledColors.Changed += RefreshRecent;
+            RefreshRecent();
+        };
+        root.Unloaded += (_, _) => SampledColors.Changed -= RefreshRecent;
         return root;
     }
 
