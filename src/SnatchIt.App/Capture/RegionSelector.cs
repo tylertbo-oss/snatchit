@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using SnatchIt.App.Interop;
 using SnatchIt.App.Shell;
 using SnatchIt.Core.Geometry;
@@ -547,12 +548,16 @@ internal sealed class OverlaySurface : FrameworkElement
     private const int MagCells = 15;    // pixels shown in each direction (odd so there is a centre pixel)
     private const double MagCell = 9;   // DIPs per magnified pixel
     private const double HandleSize = 9;
+    private WriteableBitmap? _loupe;
+    private readonly uint[] _samples = new uint[MagCells * MagCells];
+    private static readonly Pen MagGrid = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(0x30, 0x80, 0x80, 0x80)), 1));
 
     public OverlaySurface(RegionSelector sel, RegionOverlay owner)
     {
         _sel = sel;
         _owner = owner;
         IsHitTestVisible = true;
+        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor);
     }
 
     private static T Frozen<T>(T f) where T : Freezable { f.Freeze(); return f; }
@@ -600,7 +605,7 @@ internal sealed class OverlaySurface : FrameworkElement
             dc.DrawLine(CrosshairDark, new Point(c.X + 1, 0), new Point(c.X + 1, ActualHeight));
             dc.DrawLine(Crosshair, new Point(0, c.Y), new Point(ActualWidth, c.Y));
             dc.DrawLine(Crosshair, new Point(c.X, 0), new Point(c.X, ActualHeight));
-            if (_sel.ShowMagnifier) DrawMagnifier(dc, c, accent);
+            if (_sel.ShowMagnifier) DrawMagnifier(dc, c);
         }
     }
 
@@ -642,36 +647,41 @@ internal sealed class OverlaySurface : FrameworkElement
         dc.DrawText(ft, new Point(r.X + Studio.Gap, r.Y + Studio.Tight));
     }
 
-    private void DrawMagnifier(DrawingContext dc, Point cursorLocal, Brush accent)
+    private void DrawMagnifier(DrawingContext dc, Point cursorLocal)
     {
         double side = MagCells * MagCell;
-        double infoH = 44;
+        const double infoH = 64;
         // Keep the loupe on screen: bottom-right of the cursor unless that runs off the edge.
         double x = cursorLocal.X + 24, y = cursorLocal.Y + 24;
         if (x + side > ActualWidth - 4) x = cursorLocal.X - 24 - side;
         if (y + side + infoH > ActualHeight - 4) y = cursorLocal.Y - 24 - side - infoH;
 
+        x = Math.Clamp(x, 6, Math.Max(6, ActualWidth - side - 6));
+        y = Math.Clamp(y, 6, Math.Max(6, ActualHeight - side - infoH - 6));
         var frame = new Rect(x, y, side, side + infoH);
-        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(0xF0, 0x20, 0x20, 0x20)), new Pen(new SolidColorBrush(Color.FromArgb(0x60, 0xFF, 0xFF, 0xFF)), 1), Inflate(frame, 3), 8, 8);
+        var ink = (Brush)FindResource("SD.Text");
+        var stroke = new Pen((Brush)FindResource("SD.StrokeStrong"), 1);
+        dc.DrawRoundedRectangle((Brush)FindResource("SD.Surface"), stroke, Inflate(frame, Studio.Tight), Studio.Radius, Studio.Radius);
 
         var frozen = _sel.Frozen;
         int cx = _sel.Cursor.X - _sel.Virtual.X, cy = _sel.Cursor.Y - _sel.Virtual.Y;
         int half = MagCells / 2;
-        dc.PushClip(new RectangleGeometry(new Rect(x, y, side, side), 5, 5));
+        // Reuse one tiny bitmap per monitor instead of creating 225 brushes per pointer move.
+        _loupe ??= new WriteableBitmap(MagCells, MagCells, 96, 96, PixelFormats.Bgr32, null);
         for (int j = 0; j < MagCells; j++)
             for (int i = 0; i < MagCells; i++)
             {
                 int px = cx - half + i, py = cy - half + j;
-                Color col = px >= 0 && py >= 0 && px < frozen.Width && py < frozen.Height
-                    ? ToColor(frozen.GetColor(px, py))
-                    : Color.FromRgb(0x10, 0x10, 0x10);
-                dc.DrawRectangle(new SolidColorBrush(col), null, new Rect(x + i * MagCell, y + j * MagCell, MagCell + 0.5, MagCell + 0.5));
+                _samples[j * MagCells + i] = frozen.Bounds.Contains(px, py) ? frozen.GetPixel(px, py) : 0;
             }
-        var grid = new Pen(new SolidColorBrush(Color.FromArgb(0x22, 0x80, 0x80, 0x80)), 1);
+        _loupe.WritePixels(new Int32Rect(0, 0, MagCells, MagCells), _samples, MagCells * 4, 0);
+        var preview = new Rect(x, y, side, side);
+        dc.PushClip(new RectangleGeometry(preview, Studio.Tight, Studio.Tight));
+        dc.DrawImage(_loupe, preview);
         for (int k = 1; k < MagCells; k++)
         {
-            dc.DrawLine(grid, new Point(x + k * MagCell, y), new Point(x + k * MagCell, y + side));
-            dc.DrawLine(grid, new Point(x, y + k * MagCell), new Point(x + side, y + k * MagCell));
+            dc.DrawLine(MagGrid, new Point(x + k * MagCell, y), new Point(x + k * MagCell, y + side));
+            dc.DrawLine(MagGrid, new Point(x, y + k * MagCell), new Point(x + side, y + k * MagCell));
         }
         dc.Pop();
         var centre = new Rect(x + half * MagCell, y + half * MagCell, MagCell, MagCell);
@@ -680,11 +690,12 @@ internal sealed class OverlaySurface : FrameworkElement
 
         var cc = cx >= 0 && cy >= 0 && cx < frozen.Width && cy < frozen.Height ? frozen.GetColor(cx, cy) : default;
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        var line1 = new FormattedText($"{_sel.Cursor.X}, {_sel.Cursor.Y}", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Mono, 11.5, Brushes.White, dpi);
-        var line2 = new FormattedText($"{cc.ToRgbHex()}  rgb({cc.R}, {cc.G}, {cc.B})", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Mono, 11.5, Brushes.White, dpi);
-        dc.DrawRectangle(new SolidColorBrush(ToColor(cc)), new Pen(Brushes.White, 1), new Rect(x + 4, y + side + 8, 12, 12));
-        dc.DrawText(line1, new Point(x + 22, y + side + 6));
-        dc.DrawText(line2, new Point(x + 4, y + side + 24));
+        FormattedText Readout(string text) => new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Mono, Studio.Small, ink, dpi);
+        dc.DrawText(Readout($"{_sel.Cursor.X}, {_sel.Cursor.Y}"), new Point(x + Studio.Tight, y + side + Studio.Gap));
+        var chip = new Rect(x + Studio.Tight, y + side + 28, 14, 14);
+        dc.DrawRoundedRectangle(new SolidColorBrush(ToColor(cc)), stroke, chip, 2, 2);
+        dc.DrawText(Readout(cc.ToRgbHex()), new Point(chip.Right + Studio.Gap, chip.Y - 1));
+        dc.DrawText(Readout($"rgb({cc.R}, {cc.G}, {cc.B})"), new Point(x + Studio.Tight, y + side + 45));
     }
 
     private static Rect Inflate(Rect r, double d) => new(r.X - d, r.Y - d, r.Width + 2 * d, r.Height + 2 * d);
