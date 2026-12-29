@@ -99,14 +99,14 @@ public sealed class TrayIcon : IDisposable
     }
 
     /// <summary>Shows a Windows notification from the tray icon.</summary>
-    public void ShowBalloon(string title, string text)
+    public void ShowBalloon(string title, string text, bool error = false)
     {
         if (!_added) return;
         var d = Data(Native.NIF_INFO);
-        d.szInfoTitle = title.Length > 63 ? title[..63] : title;
-        d.szInfo = text.Length > 255 ? text[..255] : text;
-        d.dwInfoFlags = Native.NIIF_INFO | Native.NIIF_NOSOUND;
-        Native.Shell_NotifyIcon(Native.NIM_MODIFY, ref d);
+        d.szInfoTitle = title.Length > 63 ? title[..62] + "\u2026" : title;
+        d.szInfo = text.Length > 255 ? text[..254] + "\u2026" : text;
+        d.dwInfoFlags = (error ? Native.NIIF_ERROR : Native.NIIF_INFO) | Native.NIIF_NOSOUND;
+        if (!Native.Shell_NotifyIcon(Native.NIM_MODIFY, ref d)) Log.Info("Windows could not show a tray notification.");
     }
 
     private bool OnMessage(int msg, IntPtr wParam, IntPtr lParam)

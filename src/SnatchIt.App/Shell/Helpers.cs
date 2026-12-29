@@ -138,7 +138,7 @@ public static class Notifier
     public static void Error(string title, string text)
     {
         Log.Info($"Notify error: {title}: {text}");
-        Dispatch(() => Tray?.ShowBalloon(title, text));
+        Dispatch(() => Tray?.ShowBalloon(title, text, error: true));
     }
 
     private static void Dispatch(Action a)

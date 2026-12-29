@@ -125,7 +125,7 @@ public static partial class Native
     public const int PW_RENDERFULLCONTENT = 2;
     public const int NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2, NIM_SETVERSION = 4;
     public const int NIF_MESSAGE = 1, NIF_ICON = 2, NIF_TIP = 4, NIF_INFO = 0x10, NIF_SHOWTIP = 0x80;
-    public const int NIIF_INFO = 1, NIIF_NOSOUND = 0x10;
+    public const int NIIF_INFO = 1, NIIF_ERROR = 3, NIIF_NOSOUND = 0x10;
     public const uint FO_DELETE = 3;
     public const ushort FOF_ALLOWUNDO = 0x40, FOF_NOCONFIRMATION = 0x10, FOF_SILENT = 0x4, FOF_NOERRORUI = 0x400;
     public const int SW_RESTORE = 9, SW_SHOWNOACTIVATE = 4;
