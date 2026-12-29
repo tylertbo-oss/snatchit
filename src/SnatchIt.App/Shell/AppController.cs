@@ -226,7 +226,7 @@ public static class AppController
     /// <summary>Presets plus the capture window, for the editor's Capture button and the tray.</summary>
     public static ContextMenu PresetMenu(bool fromEditor)
     {
-        var m = new ContextMenu();
+        var m = new ContextMenu { Padding = new Thickness(Studio.Tight), FontSize = Studio.Body };
         foreach (var p in AppServices.Settings.Presets!)
         {
             var i = new MenuItem { Header = p.Name.Replace("_", "__"), InputGestureText = p.Hotkey.IsEmpty ? "" : p.Hotkey.ToString() };
@@ -269,25 +269,25 @@ public static class AppController
 
     private static ContextMenu BuildTrayMenu()
     {
-        var m = new ContextMenu();
+        var m = new ContextMenu { Padding = new Thickness(Studio.Tight), FontSize = Studio.Body };
         MenuItem Item(string text, Action a, HotkeyAction? hk = null, string? glyph = null)
         {
-            var mi = new MenuItem { Header = text };
+            var mi = new MenuItem { Header = text, MinHeight = 30 };
             if (glyph != null) mi.Icon = Ui.Icon(glyph, 14);
             mi.Click += (_, _) => a();
             if (hk is { } h) mi.Tag = h;
             return mi;
         }
-        m.Items.Add(Item("Capture", () => Execute(HotkeyAction.CaptureAllInOne), HotkeyAction.CaptureAllInOne, Ui.Glyph.Camera));
+        m.Items.Add(Item("Capture", () => Execute(HotkeyAction.CaptureAllInOne), HotkeyAction.CaptureAllInOne, Ui.Glyph.Camera).Also(i => i.FontWeight = FontWeights.SemiBold));
         var presets = new MenuItem { Header = "Presets" };
         m.Items.Add(presets);
         m.Items.Add(new Separator());
-        m.Items.Add(Item("Capture area", () => Execute(HotkeyAction.CaptureRegion), HotkeyAction.CaptureRegion));
+        m.Items.Add(Item("Capture a region", () => Execute(HotkeyAction.CaptureRegion), HotkeyAction.CaptureRegion));
         m.Items.Add(Item("Capture window", () => Execute(HotkeyAction.CaptureWindow), HotkeyAction.CaptureWindow, Ui.Glyph.Window));
         m.Items.Add(Item("Capture full screen", () => Execute(HotkeyAction.CaptureFullscreen), HotkeyAction.CaptureFullscreen, Ui.Glyph.FullScreen));
         m.Items.Add(Item("Scrolling capture", () => Execute(HotkeyAction.CaptureScrolling), HotkeyAction.CaptureScrolling, Ui.Glyph.Scroll));
         m.Items.Add(Item("Delayed capture", () => Execute(HotkeyAction.CaptureDelayed), HotkeyAction.CaptureDelayed, Ui.Glyph.Timer));
-        m.Items.Add(Item("Grab text (OCR)", () => Execute(HotkeyAction.OcrRegion), HotkeyAction.OcrRegion, Ui.Glyph.Ocr));
+        m.Items.Add(Item("Copy text from screen (OCR)", () => Execute(HotkeyAction.OcrRegion), HotkeyAction.OcrRegion, Ui.Glyph.Ocr));
         m.Items.Add(new Separator());
         m.Items.Add(Item("Record video", () => Execute(HotkeyAction.RecordVideo), HotkeyAction.RecordVideo, Ui.Glyph.Video));
         m.Items.Add(Item("Record full screen", () => _ = RecordingController.StartFullScreenAsync(), null, Ui.Glyph.FullScreen));
@@ -297,7 +297,7 @@ public static class AppController
         m.Items.Add(new Separator());
         m.Items.Add(Item("Editor", ShowEditor, null, Ui.Glyph.Image));
         m.Items.Add(Item("Library", ShowLibrary, HotkeyAction.OpenLibrary, Ui.Glyph.Library));
-        m.Items.Add(Item("Capture window", () => TogglePanel(forceShow: true), HotkeyAction.ToggleToolbar));
+        m.Items.Add(Item("Show capture panel", () => TogglePanel(forceShow: true), HotkeyAction.ToggleToolbar));
         m.Items.Add(Item("Settings", () => ShowSettings(), null, Ui.Glyph.Settings));
         m.Items.Add(new Separator());
         m.Items.Add(Item("Quit SnatchIt", Exit));
@@ -308,7 +308,7 @@ public static class AppController
                 presets.Items.Add(Item(p.Name.Replace("_", "__"), () => RunPreset(p)).Also(i => i.InputGestureText = p.Hotkey.IsEmpty ? "" : p.Hotkey.ToString()));
             presets.Visibility = presets.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             foreach (var mi in m.Items.OfType<MenuItem>())
-                mi.InputGestureText = mi.Tag is HotkeyAction h && AppServices.Settings.Hotkeys.TryGetValue(h, out var g) && !g.IsEmpty ? g.ToString() : "";
+                mi.InputGestureText = mi.Tag is HotkeyAction h && AppServices.Settings.Hotkeys.TryGetValue(h, out var g) && !g.IsEmpty ? g.ToString().Replace("PrintScreen", "Print Screen").Replace("+", " + ") : "";
         };
         return m;
     }
