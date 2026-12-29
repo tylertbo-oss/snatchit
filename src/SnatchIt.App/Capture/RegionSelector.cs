@@ -368,15 +368,10 @@ internal sealed class RegionOverlay : Window
             IsHitTestVisible = false,
             Visibility = monitor.IsPrimary ? Visibility.Visible : Visibility.Collapsed,
         }.Brush(Border.BackgroundProperty, "SD.Toolbar").Brush(Border.BorderBrushProperty, "SD.StrokeStrong");
-        Canvas.SetTop(_hint, 24);
-        _hint.Loaded += (_, _) =>
-        {
-            _hint.MaxWidth = Math.Max(1, ActualWidth - 2 * Studio.Inset);
-            _hint.Measure(new Size(_hint.MaxWidth, double.PositiveInfinity));
-            Canvas.SetLeft(_hint, (ActualWidth - _hint.DesiredSize.Width) / 2);
-        };
-        _chrome.Children.Add(_hint);
-        Content = new Grid { Children = { img, _surface, _chrome } };
+        _hint.VerticalAlignment = VerticalAlignment.Top;
+        _hint.HorizontalAlignment = HorizontalAlignment.Center;
+        _hint.Margin = new Thickness(Studio.Inset, 24, Studio.Inset, 0);
+        Content = new Grid { Children = { img, _surface, _hint, _chrome } };
 
         SourceInitialized += (_, _) =>
         {
@@ -428,14 +423,20 @@ internal sealed class RegionOverlay : Window
 
     /// <summary>Global physical pixel to this window's DIPs.</summary>
     public Point ToLocal(double gx, double gy) =>
-        new((gx - Monitor.Bounds.X) * ActualWidth / Monitor.Bounds.Width, (gy - Monitor.Bounds.Y) * ActualHeight / Monitor.Bounds.Height);
+        new((gx - Monitor.Bounds.X) * _surface.ActualWidth / Monitor.Bounds.Width, (gy - Monitor.Bounds.Y) * _surface.ActualHeight / Monitor.Bounds.Height);
 
-    public double PxToDip => ActualWidth / Math.Max(1, Monitor.Bounds.Width);
+    public double PxToDip => _surface.ActualWidth / Math.Max(1, Monitor.Bounds.Width);
 
     public void Refresh()
     {
         if (Monitor.IsPrimary)
-            _hint.Visibility = _sel.State == RegionSelector.Phase.Hover ? Visibility.Visible : Visibility.Hidden;
+        {
+            // Never cover the crosshair or the first rows of the magnifier near the top edge.
+            var pointer = _sel.Cursor;
+            bool nearHint = Monitor.Bounds.Contains(pointer.X, pointer.Y)
+                && ToLocal(pointer.X, pointer.Y).Y < _hint.Margin.Top + _hint.ActualHeight + Studio.Inset;
+            _hint.Visibility = _sel.State == RegionSelector.Phase.Hover && !nearHint ? Visibility.Visible : Visibility.Hidden;
+        }
         _surface.InvalidateVisual();
         UpdateActionBar();
     }
@@ -454,9 +455,9 @@ internal sealed class RegionOverlay : Window
         _actionBar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var size = _actionBar.DesiredSize;
         var p = ToLocal(s.X + s.Width / 2.0, s.Bottom);
-        double x = Math.Clamp(p.X - size.Width / 2, 8, Math.Max(8, ActualWidth - size.Width - 8));
+        double x = Math.Clamp(p.X - size.Width / 2, 8, Math.Max(8, _surface.ActualWidth - size.Width - 8));
         double y = p.Y + 12;
-        if (y + size.Height > ActualHeight - 8) y = Math.Clamp(p.Y - size.Height - 12, 8, Math.Max(8, ActualHeight - size.Height - 8));
+        if (y + size.Height > _surface.ActualHeight - 8) y = Math.Clamp(p.Y - size.Height - 12, 8, Math.Max(8, _surface.ActualHeight - size.Height - 8));
         Canvas.SetLeft(_actionBar, x);
         Canvas.SetTop(_actionBar, y);
     }
