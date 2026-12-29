@@ -66,18 +66,7 @@ public static class ThemeManager
         ThemeChanged?.Invoke(null, EventArgs.Empty);
     }
 
-    public static Color Accent()
-    {
-        try
-        {
-            var c = SystemColors.AccentColor;
-            if (c.A != 0) return IsDarkCached ? SystemColors.AccentColorLight2 : SystemColors.AccentColorDark1;
-        }
-        catch (Exception) { }
-        return Color.FromRgb(0x00, 0x67, 0xC0);
-    }
-
-    private static bool IsDarkCached => IsDark;
+    public static Color Accent() => IsDark ? Color.FromRgb(0xFF, 0x87, 0x6D) : Color.FromRgb(0xBD, 0x32, 0x1D);
 
     private static SolidColorBrush Frozen(Color c)
     {
@@ -91,11 +80,11 @@ public static class ThemeManager
         static Color C(uint argb) => Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb);
         if (dark)
         {
-            yield return ("SD.Window", C(0xFF202020));
-            yield return ("SD.Surface", C(0xFF2B2B2B));
-            yield return ("SD.SurfaceAlt", C(0xFF323232));
-            yield return ("SD.Sidebar", C(0xFF1C1C1C));
-            yield return ("SD.Canvas", C(0xFF181818));
+            yield return ("SD.Window", C(0xFF202127));
+            yield return ("SD.Surface", C(0xFF292B32));
+            yield return ("SD.SurfaceAlt", C(0xFF323540));
+            yield return ("SD.Sidebar", C(0xFF1B1D24));
+            yield return ("SD.Canvas", C(0xFF121318));
             yield return ("SD.Stroke", C(0x24FFFFFF));
             yield return ("SD.StrokeStrong", C(0x40FFFFFF));
             yield return ("SD.Text", C(0xFFFFFFFF));
@@ -103,8 +92,8 @@ public static class ThemeManager
             yield return ("SD.TextTertiary", C(0x87FFFFFF));
             yield return ("SD.Hover", C(0x14FFFFFF));
             yield return ("SD.Pressed", C(0x0BFFFFFF));
-            yield return ("SD.Selected", C(0x1FFFFFFF));
-            yield return ("SD.Toolbar", C(0xF0282828));
+            yield return ("SD.Selected", C(0xFF532C26));
+            yield return ("SD.Toolbar", C(0xFF292B32));
             yield return ("SD.OnAccent", C(0xFF000000));
             yield return ("SD.Danger", C(0xFFFF99A4));
             yield return ("SD.Success", C(0xFF6CCB5F));
@@ -114,20 +103,20 @@ public static class ThemeManager
         }
         else
         {
-            yield return ("SD.Window", C(0xFFF3F3F3));
-            yield return ("SD.Surface", C(0xFFFBFBFB));
+            yield return ("SD.Window", C(0xFFF1F3F7));
+            yield return ("SD.Surface", C(0xFFFFFFFF));
             yield return ("SD.SurfaceAlt", C(0xFFFFFFFF));
-            yield return ("SD.Sidebar", C(0xFFEEEEEE));
-            yield return ("SD.Canvas", C(0xFFE6E6E6));
-            yield return ("SD.Stroke", C(0x0F000000));
+            yield return ("SD.Sidebar", C(0xFFF1F3F7));
+            yield return ("SD.Canvas", C(0xFFDDE1E8));
+            yield return ("SD.Stroke", C(0xFFDCE0E7));
             yield return ("SD.StrokeStrong", C(0x29000000));
-            yield return ("SD.Text", C(0xE4000000));
+            yield return ("SD.Text", C(0xFF222735));
             yield return ("SD.TextSecondary", C(0x9E000000));
             yield return ("SD.TextTertiary", C(0x72000000));
             yield return ("SD.Hover", C(0x09000000));
             yield return ("SD.Pressed", C(0x06000000));
-            yield return ("SD.Selected", C(0x0F000000));
-            yield return ("SD.Toolbar", C(0xF5FBFBFB));
+            yield return ("SD.Selected", C(0xFFFFE6DE));
+            yield return ("SD.Toolbar", C(0xFFFFFFFF));
             yield return ("SD.OnAccent", C(0xFFFFFFFF));
             yield return ("SD.Danger", C(0xFFC42B1C));
             yield return ("SD.Success", C(0xFF0F7B0F));
