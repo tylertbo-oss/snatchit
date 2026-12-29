@@ -292,7 +292,7 @@
                     <Grid Background="Transparent">
                         <Track x:Name="PART_Track">
                             <Track.DecreaseRepeatButton>
-                                <RepeatButton Focusable="False" Command="Slider.DecreaseLarge" Template="{StaticResource SD.Rail}" Background="{DynamicResource SD.Accent}" />
+                                <RepeatButton Style="{x:Null}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Focusable="False" Command="Slider.DecreaseLarge" Template="{StaticResource SD.Rail}" Background="{DynamicResource SD.Accent}" />
                             </Track.DecreaseRepeatButton>
                             <Track.Thumb>
                                 <Thumb Width="18" Focusable="False">
@@ -304,7 +304,7 @@
                                 </Thumb>
                             </Track.Thumb>
                             <Track.IncreaseRepeatButton>
-                                <RepeatButton Focusable="False" Command="Slider.IncreaseLarge" Template="{StaticResource SD.Rail}" Background="{DynamicResource SD.TextTertiary}" />
+                                <RepeatButton Style="{x:Null}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Focusable="False" Command="Slider.IncreaseLarge" Template="{StaticResource SD.Rail}" Background="{DynamicResource SD.TextTertiary}" />
                             </Track.IncreaseRepeatButton>
                         </Track>
                     </Grid>
@@ -317,3 +317,4 @@
     </Style>
     <Style TargetType="Slider" BasedOn="{StaticResource SD.Slider}" />
 </ResourceDictionary>
+
