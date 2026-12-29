@@ -260,6 +260,7 @@ public sealed class SettingsWindow : ThemedWindow
         (HotkeyAction.CaptureScrolling, "Scrolling capture"),
         (HotkeyAction.CaptureDelayed, "Delayed capture"),
         (HotkeyAction.RepeatLastCapture, "Repeat the last area"),
+        (HotkeyAction.PickColor, "Pick a color from the screen"),
         (HotkeyAction.OcrRegion, "Copy text from an area"),
         (HotkeyAction.RecordVideo, "Start or stop a video recording"),
         (HotkeyAction.PauseResumeRecording, "Pause or resume a recording"),

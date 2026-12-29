@@ -15,6 +15,7 @@ public static class Icons
     private static readonly Dictionary<string, Def> All = new()
     {
         ["Select"] = new(Main: "M6,3 L6,18.5 L10,14.8 L12.8,20.8 L15.3,19.6 L12.5,13.8 L17.8,13.4 Z"),
+        ["Eyedropper"] = new(Main: "M10,7 L17,14 M11.5,8.5 L4,16 V20 H8 L15.5,12.5", Accent: "M13,9 L18,4 A2.1,2.1 0 0 1 21,7 L16,12"),
         ["Arrow"] = new(Main: "M4.5,19.5 L14.5,9.5", AccentFill: "M20,4 L17.4,13.2 L10.8,6.6 Z"),
         ["Callout"] = new(Main: "M5.5,4 H18.5 A2,2 0 0 1 20.5,6 V13 A2,2 0 0 1 18.5,15 H12 L7,20 V15 H5.5 A2,2 0 0 1 3.5,13 V6 A2,2 0 0 1 5.5,4 Z", Accent: "M7.5,8 H16.5 M7.5,11 H13"),
         ["Text"] = new(Main: "M5,8 V5 H19 V8 M12,5 V17.5", Accent: "M8,20 H16"),

@@ -85,6 +85,7 @@ public static class AppController
                 case HotkeyAction.CaptureScrolling: _ = Capture.CaptureScrollingAsync(); break;
                 case HotkeyAction.CaptureDelayed: _ = Capture.CaptureDelayedAsync(); break;
                 case HotkeyAction.RepeatLastCapture: _ = Capture.RepeatLastAsync(); break;
+                case HotkeyAction.PickColor: _ = Capture.PickColorAsync(); break;
                 case HotkeyAction.OcrRegion: _ = Capture.OcrRegionAsync(); break;
                 case HotkeyAction.RecordVideo:
                     if (RecordingController.IsRecording) _ = RecordingController.StopAsync();
@@ -287,6 +288,8 @@ public static class AppController
         m.Items.Add(Item("Capture full screen", () => Execute(HotkeyAction.CaptureFullscreen), HotkeyAction.CaptureFullscreen, Ui.Glyph.FullScreen));
         m.Items.Add(Item("Scrolling capture", () => Execute(HotkeyAction.CaptureScrolling), HotkeyAction.CaptureScrolling, Ui.Glyph.Scroll));
         m.Items.Add(Item("Delayed capture", () => Execute(HotkeyAction.CaptureDelayed), HotkeyAction.CaptureDelayed, Ui.Glyph.Timer));
+        m.Items.Add(Item("Pick a screen color", () => Execute(HotkeyAction.PickColor), HotkeyAction.PickColor)
+            .Also(i => i.Icon = Icons.Get("Eyedropper", Studio.Body)));
         m.Items.Add(Item("Copy text from screen (OCR)", () => Execute(HotkeyAction.OcrRegion), HotkeyAction.OcrRegion, Ui.Glyph.Ocr));
         m.Items.Add(new Separator());
         m.Items.Add(Item("Record video", () => Execute(HotkeyAction.RecordVideo), HotkeyAction.RecordVideo, Ui.Glyph.Video));
