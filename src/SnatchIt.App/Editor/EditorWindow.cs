@@ -593,12 +593,19 @@ public sealed class EditorWindow : ThemedWindow
         _stage.Margin = new Thickness(24);
         _stage.HorizontalAlignment = HorizontalAlignment.Center;
         _stage.VerticalAlignment = VerticalAlignment.Center;
-        _checker.Background = CheckerBrush();
         _stage.Children.Add(_checker);
         _stage.Children.Add(_editLayer);
         _scroller.Content = _stage;
         var canvasHost = new Grid();
-        canvasHost.SetResourceReference(Panel.BackgroundProperty, "SD.Canvas");
+        // The pattern is behind the scroller so it never scales or appears in an export.
+        void RefreshCanvas(object? sender, EventArgs args)
+        {
+            canvasHost.Background = CanvasPattern();
+            _checker.Background = CanvasPattern(checker: true);
+        }
+        RefreshCanvas(null, EventArgs.Empty);
+        ThemeManager.ThemeChanged += RefreshCanvas;
+        Closed += (_, _) => ThemeManager.ThemeChanged -= RefreshCanvas;
         canvasHost.Children.Add(_scroller);
         _flash.Child = _flashText;
         canvasHost.Children.Add(_flash);
@@ -653,15 +660,27 @@ public sealed class EditorWindow : ThemedWindow
         return m;
     }
 
-    private static Brush CheckerBrush()
+    private Brush CanvasPattern(bool checker = false)
     {
-        var a = ThemeManager.IsDark ? Color.FromRgb(0x3A, 0x3A, 0x3A) : Color.FromRgb(0xFF, 0xFF, 0xFF);
-        var b = ThemeManager.IsDark ? Color.FromRgb(0x2E, 0x2E, 0x2E) : Color.FromRgb(0xE6, 0xE6, 0xE6);
-        var dg = new DrawingGroup();
-        dg.Children.Add(new GeometryDrawing(new SolidColorBrush(a), null, new RectangleGeometry(new Rect(0, 0, 16, 16))));
-        dg.Children.Add(new GeometryDrawing(new SolidColorBrush(b), null, new RectangleGeometry(new Rect(0, 0, 8, 8))));
-        dg.Children.Add(new GeometryDrawing(new SolidColorBrush(b), null, new RectangleGeometry(new Rect(8, 8, 8, 8))));
-        return new DrawingBrush(dg) { TileMode = TileMode.Tile, Viewport = new Rect(0, 0, 16, 16), ViewportUnits = BrushMappingMode.Absolute };
+        Brush ColorOf(string name) => (Brush)FindResource(name);
+        if (!checker && SystemParameters.HighContrast) return ColorOf("SD.Canvas");
+
+        const int size = 16, half = size / 2;
+        var tile = new Rect(0, 0, size, size);
+        var pattern = new DrawingGroup();
+        using (var dc = pattern.Open())
+        {
+            dc.DrawRectangle(ColorOf(checker ? "SD.Checker1" : "SD.Canvas"), null, tile);
+            if (checker)
+            {
+                dc.DrawRectangle(ColorOf("SD.Checker2"), null, new Rect(0, 0, half, half));
+                dc.DrawRectangle(ColorOf("SD.Checker2"), null, new Rect(half, half, half, half));
+            }
+            else dc.DrawEllipse(ColorOf("SD.StrokeStrong"), null, new Point(half, half), 1, 1);
+        }
+        var brush = new DrawingBrush(pattern) { TileMode = TileMode.Tile, Viewport = tile, ViewportUnits = BrushMappingMode.Absolute };
+        if (brush.CanFreeze) brush.Freeze();
+        return brush;
     }
 
     private Button DragOutButton()
