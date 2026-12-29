@@ -57,7 +57,7 @@ public sealed class SettingsWindow : ThemedWindow
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 0, 4, 0) };
             row.Children.Add(Ui.Icon(p.Glyph, 16).Also(i => { i.Margin = new Thickness(0, 0, 14, 0); i.VerticalAlignment = VerticalAlignment.Center; }));
-            row.Children.Add(new TextBlock { Text = p.Name, FontSize = 14, VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(new TextBlock { Text = p.Name, FontSize = Studio.Body, VerticalAlignment = VerticalAlignment.Center });
             var item = new ListBoxItem { Content = row, Tag = p.Name, Height = 38, Style = (Style)FindResource("SD.NavItem") };
             Ui.AutomationName(item, p.Name);
             _nav.Items.Add(item);
@@ -69,14 +69,14 @@ public sealed class SettingsWindow : ThemedWindow
                 var view = new ScrollViewer
                 {
                     VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                    Content = new StackPanel { Margin = new Thickness(36, 26, 36, 32), MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Stretch }.Also(sp =>
+                    Content = new StackPanel { Margin = new Thickness(32, 24, 32, 32), MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Stretch }.Also(sp =>
                     {
-                        sp.Children.Add(Ui.Label(pg.Name, size: 28, weight: FontWeights.SemiBold).Also(t => t.Margin = new Thickness(0, 0, 0, 18)));
+                        sp.Children.Add(Ui.Label(pg.Name, size: Studio.Title, weight: FontWeights.SemiBold).Also(t => t.Margin = new Thickness(0, 0, 0, 18)));
                         sp.Children.Add(pg.Build());
                     }),
                 };
                 _page.Content = view;
-                Motion.Enter(view, 12, 200);
+                Motion.Enter(view);
             }
         };
 
@@ -84,7 +84,7 @@ public sealed class SettingsWindow : ThemedWindow
         var sideStack = new DockPanel();
         var brand = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(22, 20, 0, 14) };
         brand.Children.Add(new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(7), Child = Icons.Mark(18) }.Brush(Border.BackgroundProperty, "SD.Brand"));
-        brand.Children.Add(Ui.Label("Settings", size: 15, weight: FontWeights.SemiBold).Also(t => { t.Margin = new Thickness(12, 0, 0, 1); t.VerticalAlignment = VerticalAlignment.Center; }));
+        brand.Children.Add(Ui.Label("Settings", size: Studio.Heading, weight: FontWeights.SemiBold).Also(t => { t.Margin = new Thickness(12, 0, 0, 1); t.VerticalAlignment = VerticalAlignment.Center; }));
         DockPanel.SetDock(brand, Dock.Top);
         sideStack.Children.Add(brand);
         sideStack.Children.Add(_nav);
@@ -124,18 +124,18 @@ public sealed class SettingsWindow : ThemedWindow
             // A hairline between settings rows, edge to edge, like Windows Settings.
             if (!first && c is DockPanel)
             {
-                var line = new Border { Height = 1, Margin = new Thickness(-18, 2, -18, 2) }.Brush(Border.BackgroundProperty, "SD.Stroke");
+                var line = new Border { Height = 1, Margin = new Thickness(-Studio.Inset, 2, -Studio.Inset, 2) }.Brush(Border.BackgroundProperty, "SD.Stroke");
                 line.SetBinding(VisibilityProperty, new System.Windows.Data.Binding(nameof(Visibility)) { Source = c }); // a hidden row takes its line with it
                 sp.Children.Add(line);
             }
             sp.Children.Add(c);
             first = false;
         }
-        return new Border { Padding = new Thickness(18, 6, 18, 6), Margin = new Thickness(0, 0, 0, 10), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Child = sp }
+        return new Border { Padding = new Thickness(Studio.Inset, Studio.Gap, Studio.Inset, Studio.Gap), Margin = new Thickness(0, 0, 0, 10), CornerRadius = new CornerRadius(Studio.Radius), BorderThickness = new Thickness(1), Child = sp }
             .Brush(Border.BackgroundProperty, "SD.Surface").Brush(Border.BorderBrushProperty, "SD.Stroke");
     }
 
-    private static TextBlock Section(string text) => Ui.Label(text, size: 14, weight: FontWeights.SemiBold).Also(t => t.Margin = new Thickness(2, 20, 0, 8));
+    private static TextBlock Section(string text) => Ui.Label(text, size: Studio.Body, weight: FontWeights.SemiBold).Also(t => t.Margin = new Thickness(2, 20, 0, 8));
 
     /// <summary>A row with a title and description on the left and a control on the right.</summary>
     private static FrameworkElement Row(string title, string? description, UIElement control)
@@ -145,8 +145,8 @@ public sealed class SettingsWindow : ThemedWindow
         DockPanel.SetDock(control, Dock.Right);
         d.Children.Add(control);
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = title, FontSize = 14, TextWrapping = TextWrapping.Wrap });
-        if (!string.IsNullOrEmpty(description)) text.Children.Add(Ui.Label(description, true, 12).Also(t => t.TextWrapping = TextWrapping.Wrap));
+        text.Children.Add(new TextBlock { Text = title, FontSize = Studio.Body, TextWrapping = TextWrapping.Wrap });
+        if (!string.IsNullOrEmpty(description)) text.Children.Add(Ui.Label(description, true, Studio.Small).Also(t => t.Margin = new Thickness(0, Studio.Tight, 0, 0)));
         d.Children.Add(text);
         System.Windows.Automation.AutomationProperties.SetName(control, title);
         return d;
@@ -187,7 +187,7 @@ public sealed class SettingsWindow : ThemedWindow
             _ = Task.Delay(1000).ContinueWith(_ => LibraryMaintenance.ReconcileAsync(), TaskScheduler.Default);
         }).Also(b => { b.Margin = new Thickness(8, 0, 0, 0); b.IsEnabled = AppServices.Policy.StorageDirectory == null; }));
         var folderText = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        folderText.Children.Add(new TextBlock { Text = "Storage folder", FontSize = 14 });
+        folderText.Children.Add(new TextBlock { Text = "Storage folder", FontSize = Studio.Body });
         folderText.Children.Add(Ui.Label(AppServices.Policy.StorageDirectory != null ? ManagedNote + " A folder for each month inside:" : "A folder for each month inside:", true, 12));
         folderText.Children.Add(where);
         var folderRow = new DockPanel { MinHeight = 52, Margin = new Thickness(0, 8, 0, 8) };
@@ -206,7 +206,7 @@ public sealed class SettingsWindow : ThemedWindow
         var jpeg = Row("JPEG quality", "Higher looks better and makes bigger files.", Int(S.JpegQuality, 10, 100, v => S.JpegQuality = v));
         jpeg.Visibility = S.ImageFormat == ImageFileFormat.Jpeg ? Visibility.Visible : Visibility.Collapsed;
         var name = new StackPanel { Margin = new Thickness(0, 10, 0, 10) };
-        name.Children.Add(new TextBlock { Text = "File name", FontSize = 14 });
+        name.Children.Add(new TextBlock { Text = "File name", FontSize = Studio.Body });
         name.Children.Add(Ui.Label("You can use {date:yyyy-MM-dd HH.mm.ss}, {app}, {title} and {counter}.", true, 12).Also(t => t.TextWrapping = TextWrapping.Wrap));
         pattern.Margin = new Thickness(0, 8, 0, 4);
         pattern.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -306,7 +306,7 @@ public sealed class SettingsWindow : ThemedWindow
             card.Children.Add(Row(name, null, box));
         }
         RefreshWarnings();
-        sp.Children.Add(Ui.Label("Click a box and press the keys you want. Backspace clears a shortcut. Shortcuts work everywhere in Windows, even when SnatchIt is only in the tray.", true, 12).Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(2, 0, 0, 10); }));
+        sp.Children.Add(Ui.Label("Select a shortcut and press the keys you want. Backspace clears a shortcut. Shortcuts work everywhere in Windows, even when SnatchIt is only in the tray.", true, 12).Also(t => { t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(2, 0, 0, 10); }));
         var rows = card.Children.Cast<UIElement>().ToArray();
         card.Children.Clear();
         sp.Children.Add(Card(rows));
@@ -511,7 +511,7 @@ public sealed class SettingsWindow : ThemedWindow
             getUpdate.IsEnabled = true;
         });
         var updateText = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        updateText.Children.Add(new TextBlock { Text = $"SnatchIt {UpdateChecker.Current.ToString(3)}", FontSize = 14 });
+        updateText.Children.Add(new TextBlock { Text = $"SnatchIt {UpdateChecker.Current.ToString(3)}", FontSize = Studio.Body });
         updateText.Children.Add(updateNote.Also(t => t.Text = "Checks GitHub for a newer version and installs it."));
         var updateRow = new DockPanel { MinHeight = 52, Margin = new Thickness(0, 4, 0, 4) };
         getUpdate.VerticalAlignment = VerticalAlignment.Center;
@@ -573,7 +573,7 @@ public sealed class HotkeyBox : TextBox
     {
         e.Handled = true;
         var key = e.Key == Key.System ? e.SystemKey : e.Key == Key.ImeProcessed ? e.ImeProcessedKey : e.Key;
-        if (key is Key.Tab && Keyboard.Modifiers == ModifierKeys.None) { e.Handled = false; return; }
+        if (key == Key.Tab && Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift) { e.Handled = false; return; }
         if (key is Key.Back or Key.Delete && Keyboard.Modifiers == ModifierKeys.None) { Set(HotkeyGesture.None); return; }
         if (key is Key.Escape) { Keyboard.ClearFocus(); return; }
         if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin)
