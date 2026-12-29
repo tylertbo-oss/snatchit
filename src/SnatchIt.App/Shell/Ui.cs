@@ -46,7 +46,7 @@ public static class Ui
         HorizontalAlignment = HorizontalAlignment.Center,
     };
 
-    public static TextBlock Label(string text, bool secondary = false, double size = 13, FontWeight? weight = null)
+    public static TextBlock Label(string text, bool secondary = false, double size = Studio.Body, FontWeight? weight = null)
     {
         var t = new TextBlock { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         if (weight is { } w) t.FontWeight = w;
@@ -56,7 +56,7 @@ public static class Ui
 
     public static TextBlock Header(string text) => new TextBlock
     {
-        Text = text, FontSize = 12, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 14, 0, 6),
+        Text = text, FontSize = Studio.Small, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, Studio.Inset, 0, Studio.Gap),
     }.Brush(TextBlock.ForegroundProperty, "SD.TextSecondary");
 
     private static object Content(string glyph, string? text, double size)
@@ -117,18 +117,18 @@ public static class Ui
 
     public static Separator VSeparator() => new() { Width = 1, Margin = new Thickness(6, 6, 6, 6), Style = (Style)Application.Current.FindResource(ToolBar.SeparatorStyleKey) };
 
-    public static Border Divider() => new Border { Height = 1, Margin = new Thickness(0, 8, 0, 8) }.Brush(Border.BackgroundProperty, "SD.Stroke");
+    public static Border Divider() => new Border { Height = 1, Margin = new Thickness(0, Studio.Gap, 0, Studio.Gap) }.Brush(Border.BackgroundProperty, "SD.Stroke");
 
     /// <summary>A labelled slider with a live value read-out.</summary>
     public static FrameworkElement Slider(string label, double min, double max, double value, Action<double> changed, string format = "0", double step = 1)
     {
-        var grid = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+        var grid = new Grid { Margin = new Thickness(0, Studio.Tight, 0, Studio.Tight) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
         grid.RowDefinitions.Add(new RowDefinition());
         grid.RowDefinitions.Add(new RowDefinition());
-        var title = Label(label, secondary: true, size: 12);
-        var val = Label(value.ToString(format), secondary: true, size: 12);
+        var title = Label(label, secondary: true, size: Studio.Small);
+        var val = Label(value.ToString(format), secondary: true, size: Studio.Small);
         val.HorizontalAlignment = HorizontalAlignment.Right;
         Grid.SetColumn(val, 1);
         var s = new System.Windows.Controls.Slider { Minimum = min, Maximum = max, Value = value, SmallChange = step, LargeChange = step * 5, IsSnapToTickEnabled = step > 0, TickFrequency = step, Margin = new Thickness(0, 2, 0, 0) };
@@ -144,7 +144,7 @@ public static class Ui
 
     public static CheckBox Check(string label, bool value, Action<bool> changed)
     {
-        var c = new CheckBox { Content = label, IsChecked = value, Margin = new Thickness(0, 4, 0, 4) };
+        var c = new CheckBox { Content = label, IsChecked = value, Margin = new Thickness(0, Studio.Tight, 0, Studio.Tight) };
         c.Checked += (_, _) => changed(true);
         c.Unchecked += (_, _) => changed(false);
         return c;
@@ -168,8 +168,8 @@ public static class Ui
 
     public static FrameworkElement Labeled(string label, UIElement control)
     {
-        var sp = new StackPanel { Margin = new Thickness(0, 2, 0, 2) };
-        sp.Children.Add(Label(label, secondary: true, size: 12));
+        var sp = new StackPanel { Margin = new Thickness(0, Studio.Tight, 0, Studio.Tight) };
+        sp.Children.Add(Label(label, secondary: true, size: Studio.Small));
         AutomationName(control, label);
         sp.Children.Add(control);
         return sp;
@@ -316,13 +316,21 @@ public static class Ui
         };
         if (owner is { IsLoaded: true }) w.Owner = owner;
         var result = buttons is MessageBoxButton.YesNoCancel or MessageBoxButton.OKCancel ? MessageBoxResult.Cancel : MessageBoxResult.No;
-        var root = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
-        root.Children.Add(Label(title, size: 18, weight: FontWeights.SemiBold));
-        root.Children.Add(Label(message).Also(t => t.Margin = new Thickness(0, 10, 0, 22)));
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var root = new StackPanel { Margin = new Thickness(Studio.Inset + Studio.Gap) };
+        root.Children.Add(Label(title, size: Studio.Heading, weight: FontWeights.SemiBold));
+        root.Children.Add(new ScrollViewer
+        {
+            Content = Label(message), Focusable = false,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            MaxHeight = Math.Max(120, SystemParameters.WorkArea.Height * 0.5),
+            Margin = new Thickness(0, Studio.Gap, 0, Studio.Inset),
+        });
+        root.Children.Add(Divider());
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         void Add(string text, MessageBoxResult r, bool primary)
         {
             var b = Button(text, () => { result = r; w.Close(); }, primary);
+            b.Margin = new Thickness(Studio.Gap, Studio.Tight, 0, Studio.Tight);
             if (primary) b.IsDefault = true;
             if (r is MessageBoxResult.Cancel || (buttons == MessageBoxButton.YesNo && r == MessageBoxResult.No)) b.IsCancel = true;
             bar.Children.Add(b);

@@ -368,7 +368,7 @@ public sealed class EditorWindow : ThemedWindow
 
     // ---------------- layout ----------------
 
-    private static TextBlock Caption(string text) => new() { Text = text, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
+    private static TextBlock Caption(string text) => new() { Text = text, FontSize = Studio.Small, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
 
     private static UIElement IconOver(string icon, string text)
     {
@@ -392,10 +392,10 @@ public sealed class EditorWindow : ThemedWindow
             var sp = new StackPanel { Orientation = Orientation.Horizontal };
             sp.Children.Add(Icons.Mark(24));
             sp.Children.Add(new TextBlock { Text = "Capture", FontSize = 15, Margin = new Thickness(9, 0, 0, 1), VerticalAlignment = VerticalAlignment.Center });
-            var capture = new Button { Content = sp, Style = (Style)FindResource("SD.CaptureButton"), Tag = new CornerRadius(8, 0, 0, 8), Padding = new Thickness(16, 0, 14, 0), Height = 56, ToolTip = "Take a new capture" };
+            var capture = new Button { Content = sp, Style = (Style)FindResource("SD.CaptureButton"), Tag = new CornerRadius(Studio.Radius, 0, 0, Studio.Radius), Padding = new Thickness(16, 0, 14, 0), Height = 56, ToolTip = "Take a new capture" };
             Ui.AutomationName(capture, "Capture");
             capture.Click += (_, _) => AppController.RunPreset(AppServices.Settings.CurrentCapture, fromEditor: true);
-            var more = new Button { Content = Ui.Icon(Ui.Glyph.Down, 11), Style = (Style)FindResource("SD.CaptureButton"), Tag = new CornerRadius(0, 8, 8, 0), Padding = new Thickness(8, 0, 9, 0), Height = 56, Margin = new Thickness(1, 0, 0, 0), ToolTip = "Presets and capture options" };
+            var more = new Button { Content = Ui.Icon(Ui.Glyph.Down, 11), Style = (Style)FindResource("SD.CaptureButton"), Tag = new CornerRadius(0, Studio.Radius, Studio.Radius, 0), Padding = new Thickness(8, 0, 9, 0), Height = 56, Margin = new Thickness(1, 0, 0, 0), ToolTip = "Presets and capture options" };
             Ui.AutomationName(more, "Presets and capture options");
             more.Click += (_, _) => { var m = AppController.PresetMenu(fromEditor: true); m.PlacementTarget = capture; m.Placement = PlacementMode.Bottom; m.IsOpen = true; };
             var split = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 10, 0) };
@@ -1498,7 +1498,7 @@ public sealed class EditorWindow : ThemedWindow
         var panel = new DockPanel { Margin = new Thickness(16, 12, 16, 16) };
         var head = new DockPanel();
         head.Children.Add(Ui.IconButton(Ui.Glyph.Close, "Close", CloseOcr).Also(b => DockPanel.SetDock(b, Dock.Right)));
-        head.Children.Add(Ui.Label("Text in image", size: 16, weight: FontWeights.SemiBold));
+        head.Children.Add(Ui.Label("Text in image", size: Studio.Heading, weight: FontWeights.SemiBold));
         DockPanel.SetDock(head, Dock.Top);
         panel.Children.Add(head);
         DockPanel.SetDock(status, Dock.Top);
