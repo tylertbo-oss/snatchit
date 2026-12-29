@@ -157,17 +157,38 @@ public sealed class CaptureToast : Window
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var img = new Image { Source = thumb, MaxWidth = 120, MaxHeight = 80, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Top };
+        Title = message;
+        var img = new Image { Source = thumb, Stretch = Stretch.Uniform };
         RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-        grid.Children.Add(img);
-        var right = new StackPanel { MinWidth = 200 };
+        grid.Children.Add(new Border
+        {
+            Width = 112, Height = 84, Child = img, Padding = new Thickness(Studio.Tight),
+            CornerRadius = new CornerRadius(Studio.Radius), Margin = new Thickness(0, 0, Studio.Inset, 0),
+        }.Brush(Border.BackgroundProperty, "SD.Canvas"));
+        var right = new StackPanel { MinWidth = 216, MaxWidth = 288 };
         Grid.SetColumn(right, 1);
-        right.Children.Add(new TextBlock { Text = message, FontWeight = FontWeights.SemiBold, FontSize = 14 });
-        right.Children.Add(new TextBlock { Text = $"{pixels.Width} Ã— {pixels.Height}" + (ctx.SourceApp != null ? " Â· " + ctx.SourceApp : ""), Opacity = 0.7, Margin = new Thickness(0, 2, 0, 8) });
+        var title = new DockPanel();
+        var dismiss = Ui.IconButton(Ui.Glyph.Close, "Dismiss", Close, size: Studio.Small);
+        dismiss.Style = (Style)FindResource("SD.Ghost");
+        dismiss.Padding = new Thickness(Studio.Tight);
+        DockPanel.SetDock(dismiss, Dock.Right);
+        title.Children.Add(dismiss);
+        title.Children.Add(Ui.Label(message, size: Studio.Body, weight: FontWeights.SemiBold));
+        right.Children.Add(title);
+        right.Children.Add(new TextBlock
+        {
+            Text = $"{pixels.Width} × {pixels.Height}" + (ctx.SourceApp != null ? " · " + ctx.SourceApp : ""),
+            TextTrimming = TextTrimming.CharacterEllipsis, FontSize = Studio.Small,
+            Margin = new Thickness(0, 0, 0, Studio.Gap),
+        }.Brush(TextBlock.ForegroundProperty, "SD.TextSecondary"));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         Button B(string text, Action a)
         {
-            var b = new Button { Content = text, Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(10, 4, 10, 4), Focusable = false };
+            var b = new Button
+            {
+                Content = text, Style = (Style)FindResource(buttons.Children.Count == 0 ? "SD.Primary" : "SD.Chip"),
+                Margin = new Thickness(0, 0, Studio.Gap, 0), Padding = new Thickness(10, Studio.Tight, 10, Studio.Tight),
+            };
             b.Click += (_, _) => { a(); Close(); };
             return b;
         }
@@ -179,7 +200,7 @@ public sealed class CaptureToast : Window
         Content = FloatingWindow.Card(grid);
         FloatingWindow.PlaceOnCursorMonitor(this, (work, size) => new Point(work.Right - size.Width, work.Bottom - size.Height));
         _timer.Tick += (_, _) => { if (!IsMouseOver) Close(); };
-        Loaded += (_, _) => _timer.Start();
+        Loaded += (_, _) => { _timer.Start(); Motion.Enter(grid); };
         Closed += (_, _) => { _timer.Stop(); if (_current == this) _current = null; };
     }
 
