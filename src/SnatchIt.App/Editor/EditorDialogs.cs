@@ -27,8 +27,9 @@ public abstract class DialogBase : ThemedWindow
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        var root = new StackPanel { Margin = new Thickness(24, 18, 24, 20) };
-        root.Children.Add(Ui.Label(title, size: 18, weight: FontWeights.SemiBold).Also(t => t.Margin = new Thickness(0, 0, 0, 12)));
+        MaxHeight = SystemParameters.WorkArea.Height;
+        var root = new StackPanel { Margin = new Thickness(Studio.Inset + Studio.Gap) };
+        root.Children.Add(Ui.Label(title, size: Studio.Heading, weight: FontWeights.SemiBold).Also(t => t.Margin = new Thickness(0, 0, 0, 12)));
         root.Children.Add(Body);
         var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 20, 0, 0) };
         _ok = Ui.Button(okText, () => { if (Validate()) { DialogResult = true; } }, primary: true);
@@ -36,7 +37,8 @@ public abstract class DialogBase : ThemedWindow
         bar.Children.Add(_ok);
         bar.Children.Add(Ui.Button("Cancel", () => DialogResult = false).Also(b => b.IsCancel = true));
         root.Children.Add(bar);
-        Content = root;
+        Content = new ScrollViewer { Content = root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        Loaded += (_, _) => Motion.FadeIn(root);
     }
 
     protected virtual bool Validate() => true;
