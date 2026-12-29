@@ -42,7 +42,7 @@ public sealed class TileVm : INotifyPropertyChanged
     private WeakReference<BitmapSource>? _thumb;
     private bool _loading, _failed;
     private int _generation;
-    public string Placeholder => _failed ? "No preview" : "Loading…";
+    public string Placeholder => _failed ? "No preview" : "Loadingâ€¦";
 
     public BitmapSource? Thumb
     {
@@ -491,7 +491,7 @@ public sealed class LibraryWindow : ThemedWindow
         {
             Log.Error("Library search", ex);
             _empty.Visibility = _more.Visibility = Visibility.Collapsed;
-            _count.Text = _tiles.Count == 0 ? "Couldn’t load captures." : "Couldn’t refresh the library. Showing previous results.";
+            _count.Text = _tiles.Count == 0 ? "Couldn't load captures." : "Couldn't refresh the library. Showing previous results.";
             _retry.Visibility = Visibility.Visible;
             return;
         }
