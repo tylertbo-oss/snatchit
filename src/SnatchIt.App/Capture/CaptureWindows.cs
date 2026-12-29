@@ -177,7 +177,7 @@ public sealed class CaptureToast : Window
         right.Children.Add(title);
         right.Children.Add(new TextBlock
         {
-            Text = $"{pixels.Width} × {pixels.Height}" + (ctx.SourceApp != null ? " · " + ctx.SourceApp : ""),
+            Text = $"{pixels.Width} Ã— {pixels.Height}" + (ctx.SourceApp != null ? " Â· " + ctx.SourceApp : ""),
             TextTrimming = TextTrimming.CharacterEllipsis, FontSize = Studio.Small,
             Margin = new Thickness(0, 0, 0, Studio.Gap),
         }.Brush(TextBlock.ForegroundProperty, "SD.TextSecondary"));
