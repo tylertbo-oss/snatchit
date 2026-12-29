@@ -52,13 +52,13 @@ internal static class FloatingWindow
         w.Loaded += (_, _) => Apply();
     }
 
-    public static Border Card(UIElement child, double radius = 10) => new Border
+    public static Border Card(UIElement child, double radius = Studio.Radius) => new Border
     {
         Child = child,
         CornerRadius = new CornerRadius(radius),
         BorderThickness = new Thickness(1),
-        Padding = new Thickness(14),
-        Margin = new Thickness(16),
+        Padding = new Thickness(Studio.Inset),
+        Margin = new Thickness(Studio.Inset),
         Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 4, Opacity = 0.28, Direction = 270 },
     }.Also(b =>
     {
@@ -81,22 +81,50 @@ public sealed class CountdownWindow : Window
     {
         FloatingWindow.Configure(this, noActivate: false);
         _remaining = seconds;
-        _number = new TextBlock { FontSize = 64, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Text = seconds.ToString() };
-        var panel = new StackPanel { Width = 220 };
-        panel.Children.Add(new TextBlock { Text = caption, FontSize = 14, HorizontalAlignment = HorizontalAlignment.Center, Opacity = 0.75 });
+        Title = caption;
+        _number = new TextBlock
+        {
+            FontSize = 64, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center,
+            Text = seconds.ToString(),
+        }.Brush(TextBlock.ForegroundProperty, "SD.Accent");
+        _number.SetValue(Typography.NumeralAlignmentProperty, FontNumeralAlignment.Tabular);
+        var panel = new StackPanel { Width = 224 };
+        panel.Children.Add(Ui.Label(caption, size: Studio.Body, weight: FontWeights.SemiBold)
+            .Also(t => t.TextAlignment = TextAlignment.Center));
         panel.Children.Add(_number);
-        panel.Children.Add(new TextBlock { Text = "Esc to cancel", FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Opacity = 0.6 });
-        Content = FloatingWindow.Card(panel, 14);
+        var progress = new Border
+        {
+            Height = Studio.Tight, CornerRadius = new CornerRadius(Studio.Tight),
+            HorizontalAlignment = HorizontalAlignment.Left, Width = panel.Width,
+        }.Brush(Border.BackgroundProperty, "SD.Accent");
+        panel.Children.Add(new Border
+        {
+            Child = progress, CornerRadius = progress.CornerRadius,
+            Margin = new Thickness(0, Studio.Gap, 0, Studio.Inset),
+        }.Brush(Border.BackgroundProperty, "SD.Stroke"));
+        panel.Children.Add(Ui.Label("Click or press Esc to cancel", true, Studio.Small)
+            .Also(t => t.TextAlignment = TextAlignment.Center));
+        Content = FloatingWindow.Card(panel);
         FloatingWindow.PlaceOnCursorMonitor(this, (work, size) => new Point(work.X + (work.Width - size.Width) / 2, work.Y + (work.Height - size.Height) / 2));
         _timer.Tick += (_, _) =>
         {
             _remaining--;
             if (_remaining <= 0) Done(true);
-            else _number.Text = _remaining.ToString();
+            else
+            {
+                _number.Text = _remaining.ToString();
+                progress.Width = panel.Width * _remaining / seconds;
+            }
         };
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Done(false); };
         MouseLeftButtonDown += (_, _) => Done(false);
         Loaded += (_, _) => { _timer.Start(); Activate(); };
+        Closed += (_, _) =>
+        {
+            _timer.Stop();
+            // The title bar shortcut (Alt+F4) also cancels the pending capture.
+            if (_remaining > 0) _tcs.TrySetResult(false);
+        };
     }
 
     private void Done(bool ok)
