@@ -666,7 +666,7 @@ public sealed class EditorWindow : ThemedWindow
 
     private Button DragOutButton()
     {
-        var b = Ui.IconButton(Ui.Glyph.Drag, "Drag the image into another app", () => { });
+        var b = Ui.IconButton(Ui.Glyph.Drag, "Drag the image into another app or press Enter to copy it", CopyImage);
         b.PreviewMouseLeftButtonDown += (_, e) =>
         {
             e.Handled = true;
@@ -809,6 +809,11 @@ public sealed class EditorWindow : ThemedWindow
             if (key == Key.Escape) { _canvas.Focus(); e.Handled = true; }
             return;
         }
+
+        // Let controls handle their own navigation and activation. Letter shortcuts stay global.
+        if (Keyboard.FocusedElement is Slider or ButtonBase &&
+            key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or
+                Key.PageUp or Key.PageDown or Key.Enter or Key.Space) return;
 
         e.Handled = true;
         if (ctrl)
