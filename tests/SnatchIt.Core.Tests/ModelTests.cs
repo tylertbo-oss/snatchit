@@ -176,6 +176,25 @@ public class SettingsTests
         Assert.True(HotkeyGesture.Parse("Ctrl+Alt+R").IsReasonableGlobalHotkey);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Color_picker_respects_existing_shortcuts_on_upgrade(bool command, bool preset)
+    {
+        var settings = new AppSettings();
+        var shortcut = HotkeyGesture.Parse("Ctrl+Alt+C");
+        settings.Hotkeys.Remove(HotkeyAction.PickColor);
+        if (command) settings.Hotkeys[HotkeyAction.OpenLibrary] = shortcut;
+        if (preset) settings.Presets = [new CapturePreset { Hotkey = shortcut }];
+        settings.Normalize();
+        Assert.Equal(command || preset ? HotkeyGesture.None : shortcut, settings.Hotkeys[HotkeyAction.PickColor]);
+        Assert.Empty(settings.FindHotkeyConflicts());
+        settings.Hotkeys[HotkeyAction.PickColor] = HotkeyGesture.None;
+        settings.Normalize();
+        Assert.True(settings.Hotkeys[HotkeyAction.PickColor].IsEmpty);
+    }
+
     [Fact]
     public void Default_hotkeys_cover_every_action_without_conflicts()
     {

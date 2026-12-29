@@ -126,6 +126,7 @@ public sealed class AppSettings
     public GifSettings Gif { get; set; } = new();
     public CleanupSettings Cleanup { get; set; } = new();
     public InstructionSettings Instructions { get; set; } = new();
+    public List<string> RecentColors { get; set; } = new();
     public Dictionary<HotkeyAction, HotkeyGesture> Hotkeys { get; set; } = DefaultHotkeys();
 
     public static string DefaultStorageDirectory() =>
@@ -148,6 +149,7 @@ public sealed class AppSettings
         [HotkeyAction.AddInstructionStep] = HotkeyGesture.Parse("Ctrl+Alt+A"),
         [HotkeyAction.OcrRegion] = HotkeyGesture.Parse("Ctrl+Alt+T"),
         [HotkeyAction.ToggleToolbar] = HotkeyGesture.Parse("Ctrl+Alt+B"),
+        [HotkeyAction.PickColor] = HotkeyGesture.Parse("Ctrl+Alt+C"),
         [HotkeyAction.OpenLibrary] = HotkeyGesture.Parse("Ctrl+Alt+O"),
     };
 
@@ -203,8 +205,15 @@ public sealed class AppSettings
     /// <summary>Fills any missing defaults (e.g. new hotkey actions after an upgrade) and clamps values.</summary>
     public void Normalize()
     {
-        foreach (var kv in DefaultHotkeys()) Hotkeys.TryAdd(kv.Key, kv.Value);
         Presets ??= CapturePreset.Defaults();
+        RecentColors ??= new();
+        foreach (var (action, shortcut) in DefaultHotkeys())
+        {
+            // An upgrade must never take a shortcut from an existing command or preset.
+            if (!Hotkeys.ContainsKey(action))
+                Hotkeys[action] = Hotkeys.ContainsValue(shortcut) || Presets.Any(p => p.Hotkey == shortcut)
+                    ? HotkeyGesture.None : shortcut;
+        }
         CurrentCapture ??= new CapturePreset();
         foreach (var p in Presets.Append(CurrentCapture)) p.DelaySeconds = Math.Clamp(p.DelaySeconds, 0, 60);
         Recording.FrameRate = Math.Clamp(Recording.FrameRate, 5, 240);

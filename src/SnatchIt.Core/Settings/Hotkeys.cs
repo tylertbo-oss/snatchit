@@ -32,6 +32,7 @@ public enum HotkeyAction
     OcrRegion,
     ToggleToolbar,
     OpenLibrary,
+    PickColor,
 }
 
 /// <summary>A keyboard shortcut: modifiers + Win32 virtual-key code. Serialized as "Ctrl+Shift+S".</summary>
