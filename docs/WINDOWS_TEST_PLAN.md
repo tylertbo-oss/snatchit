@@ -1,12 +1,8 @@
 # SnatchIt – Windows test plan
 
-SnatchIt was written and compiled in a Linux build container. The core library (65 unit and
-integration tests, including real FFmpeg exports) passes there. **Nothing below has been run on
-Windows yet.** Every item here needs a real Windows 11 PC. It was written with your PC in mind:
-Ryzen 7 9700X, RTX 4080 Super, and ideally two monitors with different scaling.
-
-Tick each box. When something fails, write down what you did, what you expected and what happened,
-and attach `%LOCALAPPDATA%\SnatchIt\snatchit.log`.
+Run these checks on Windows 11 with sample data. Record the commit, Windows version, graphics
+hardware, display layout and scaling. For each failure, record the steps, expected behavior and
+actual result. Review `%LOCALAPPDATA%\SnatchIt\snatchit.log` for private details before sharing relevant lines.
 
 ---
 
@@ -14,7 +10,7 @@ and attach `%LOCALAPPDATA%\SnatchIt\snatchit.log`.
 
 - [ ] Install the tools: `winget install Microsoft.DotNet.SDK.10`, `winget install JRSoftware.InnoSetup`, `winget install Gyan.FFmpeg`.
 - [ ] From the `snatchit` folder run `powershell -ExecutionPolicy Bypass -File .\build\build.ps1`.
-      Expect: tests pass, `found encoder h264_nvenc`, `hevc_nvenc` and `av1_nvenc` (the 4080 Super supports all three), and `artifacts\installer\SnatchIt-Setup-1.0.0.exe`.
+      Expect: tests pass, `found encoder h264_nvenc`, `hevc_nvenc` and `av1_nvenc` (the 4080 Super supports all three), and `artifacts\installer\SnatchIt-Setup-<version>.exe`.
 - [ ] Run the installer with the defaults. Expect no admin prompt (per-user install), Start menu entries for SnatchIt, SnatchIt Library and SnatchIt Instructions, and SnatchIt opening at the end.
 - [ ] Run the installer again over the top while SnatchIt is running. Expect SnatchIt to close by itself, the upgrade to finish, and SnatchIt to start again.
 - [ ] Double-click a `.sdsteps` file and a `.snatchit` file. Both open in SnatchIt.
@@ -22,11 +18,18 @@ and attach `%LOCALAPPDATA%\SnatchIt\snatchit.log`.
 ## 1. First run, tray and look
 
 - [ ] The tray icon appears. Left-click shows the floating capture toolbar; right-click shows the menu.
-- [ ] If Print Screen is still claimed by the Snipping Tool, SnatchIt shows a one-time hint with a button that opens the Windows keyboard settings page. SnatchIt changes nothing itself.
+- [ ] If Snipping Tool owns Print Screen, verify that the welcome prompt offers a choice. Decline first and confirm Windows keeps the key. On a fresh profile, accept and verify SnatchIt can use Print Screen or directs you to Windows Settings.
 - [ ] Settings > General: switch Light, Dark and System. Every open window (toolbar, editor, library, recorder bar, GIF creator, instruction builder) follows the switch without a restart.
 - [ ] Icons render everywhere (Segoe Fluent Icons). No boxes or missing glyphs.
 - [ ] Toggle switches in Settings look like Windows 11 switches and work with the keyboard.
 - [ ] Sign out and back in. SnatchIt starts in the tray (Settings > Start SnatchIt when I sign in).
+
+### Studio appearance and keyboard
+
+- [ ] Repeat the capture, editor and library checks in light, dark and a Windows contrast theme at 100%, 150% and 200%. Move windows between monitors with different scaling. Check that labels, dialogs and actions stay visible.
+- [ ] Change the Windows accent to blue. In light and dark themes, primary buttons, sliders and checks keep the orange-red accent. In a contrast theme, confirm focus and selection remain distinct.
+- [ ] Tab and Shift+Tab through Settings, including shortcut boxes. Use Space to toggle a switch. Turn off Windows animation effects and verify switches and panels update immediately.
+- [ ] Test the capture panel and tray menu with the keyboard. Check that Esc cancels a countdown and the capture notification offers working Edit and Copy actions.
 
 ## 2. Screenshots
 
@@ -47,7 +50,19 @@ Use two monitors with **different scaling** for this section, for example 150% a
 - [ ] Ctrl+Alt+T (OCR region) puts the recognised text on the clipboard.
 - [ ] Settings > Shortcuts: change a shortcut, then try one that another app already owns. SnatchIt says it's taken.
 
+### Screen and photo color pickers
+
+- [ ] Open a test PNG with a solid `#123456` block next to a different color. Disable **Show the magnifier** for ordinary captures. Start the picker with Ctrl+Alt+C, **Pick color** on the capture panel, and **Pick a screen color** in the tray. The picker still shows the magnifier.
+- [ ] Sample the solid block on each monitor, including one left of the primary display. Paste into Notepad. A click copies `#123456`. Shift+click copies `rgb(18, 52, 86)`. Verify that the library count and last capture region stay unchanged.
+- [ ] Open the PNG in the editor, zoom and scroll. Choose **Pick color** or press I. Check the preview over the original image and a filled annotation. Sampling leaves the image and undo history intact.
+- [ ] In both pickers, cross a color boundary one pixel at a time with arrow keys. Test Enter for HEX and Shift+Enter for RGB. Press Esc and confirm the clipboard and recent colors stay unchanged.
+- [ ] Sample seven distinct colors across both pickers and repeat one. Restart SnatchIt. Confirm **Recent colors** contains the six most recent distinct colors, newest first. Use a sample for an arrow.
+- [ ] Change the screen picker shortcut under **Settings > Shortcuts**. Confirm the new combination works after restart. Check that an existing custom Ctrl+Alt+C binding survives an upgrade.
+
 ## 3. Screenshot editor
+
+- [ ] Narrow the editor until tools move into **More**. Invoke Crop there and widen the window again. Verify that every tool remains reachable and the labels stay readable.
+- [ ] Tab through toolbar tools and swatches. Choose a swatch with Space. With an annotation selected, focus a slider and use the arrow keys. Only the slider should move. Check that A selects Arrow when focus returns to the canvas.
 
 - [ ] Arrows, rectangles, ellipses, lines, text, highlighter and pen draw where the pointer is, at 100% and 150% scaling and when zoomed in.
 - [ ] Step markers number themselves 1, 2, 3. Deleting #2 renumbers the rest.
@@ -135,6 +150,10 @@ Use two monitors with **different scaling** for this section, for example 150% a
 
 ## 8. Library
 
+- [ ] In a fresh library, use the empty-state capture button. Search for a missing term and clear the search from the empty results.
+- [ ] With at least 3,000 sample captures, scroll rapidly and resize thumbnails while a visible tile is selected. Check for pauses, wrong thumbnails and lost selection as more items load.
+- [ ] Check that placeholders resolve into previews. Reach tile actions by hovering and by keyboard focus. Confirm the action affects the intended capture after scrolling.
+
 - [ ] All captures, recordings, GIFs and instruction files appear with thumbnails.
 - [ ] Search finds a word that only appears inside a screenshot (OCR), a filename, a tag, `type:video`, and a date range.
 - [ ] Favourites and collections work, and a capture can be in two collections.
@@ -142,10 +161,13 @@ Use two monitors with **different scaling** for this section, for example 150% a
 - [ ] Copy a PNG into the storage folder by hand. It appears in the library after a restart.
 - [ ] Settings > Library > Automatic cleanup: set "delete after 1 day", then run it. Favourites are kept, and the preview lists exactly what will go.
 
-## 9. Offline and privacy
+## 9. Offline use, privacy and updates
 
 - [ ] Turn off networking (Wi-Fi off or the cable out) and repeat a capture, a recording, an export and an instruction export. Everything works.
-- [ ] Optionally, watch Resource Monitor > Network while using SnatchIt. SnatchIt.exe and ffmpeg.exe make no connections.
+- [ ] With **Settings > About > Check for updates automatically** off, restart online. Watch Resource Monitor while capturing, sampling colors and exporting locally. Without requesting an update or opening external links, expect no connections from SnatchIt or FFmpeg.
+- [ ] On a fresh unmanaged profile, confirm automatic checks are on by default. Observe the daily GitHub release check. No installer should download automatically.
+- [ ] On a disposable Windows installation with an older build, use **Get update**. Verify the release checksum file and installer download, and that installation starts only after verification. Run `dotnet test tests/SnatchIt.Core.Tests -c Release --filter FullyQualifiedName~UpdateTests` to check missing, malformed, duplicate and mismatched hashes without launching an installer.
+- [ ] On a managed test profile with the **DisableUpdates** policy enabled, confirm the automatic check is disabled, **Get update** is hidden and SnatchIt makes no update requests.
 
 ## 10. Uninstall
 
@@ -157,8 +179,7 @@ Use two monitors with **different scaling** for this section, for example 150% a
 
 ## Known risks to watch for
 
-These are the parts most likely to need fixes after the first Windows run, because they depend on
-Windows behaviour that a Linux build can't check:
+These behaviors depend on Windows, display configuration or hardware.
 
 1. **Mixed DPI and multi-monitor**: region overlay alignment, window bounds on the non-primary monitor, and the per-monitor recording composite.
 2. **NVENC through Media Foundation**: the hardware encoder MFT and the DXGI device manager. The software fallback should engage if it fails.
@@ -167,9 +188,3 @@ Windows behaviour that a Linux build can't check:
 5. **Step screenshot timing** (before or after the click redraws) and **UI Automation names** for the step text.
 6. **Video editor playback** of HEVC and AV1 needs the Store codec extensions.
 7. **Fluent theme details**: icon font glyphs and the toggle switch style.
-
-## Fast fixes with Claude
-
-The quickest way to work through failures is a Claude Code session on this Windows PC, started from
-Claude Duet with Remote Control, opened in the `snatchit` folder. It can build, run the tests, read
-`snatchit.log` and fix issues as you find them.
