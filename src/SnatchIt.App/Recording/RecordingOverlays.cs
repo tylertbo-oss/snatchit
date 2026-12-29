@@ -214,6 +214,7 @@ internal sealed class RecordingControlBar : Window
     private readonly TextBlock _time;
     private readonly TextBlock _dot;
     private readonly Button _pause;
+    private bool? _shownPaused;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
     public event Action? PauseClicked;
@@ -225,14 +226,17 @@ internal sealed class RecordingControlBar : Window
         _recorder = recorder;
         FloatingWindow.Configure(this, noActivate: true);
 
-        _dot = new TextBlock { Text = "\u25CF", FontSize = 14, Foreground = new SolidColorBrush(Color.FromRgb(0xE8, 0x2E, 0x2E)), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 6, 0) };
-        _time = new TextBlock { Text = "0:00", FontSize = 15, FontWeight = FontWeights.SemiBold, MinWidth = 54, VerticalAlignment = VerticalAlignment.Center };
+        Title = "Recording controls";
+        _dot = Ui.Label("", size: Studio.Small, weight: FontWeights.SemiBold);
+        _dot.Margin = new Thickness(Studio.Tight, 0, Studio.Gap, 0);
+        _time = Ui.Label("0:00", size: Studio.Body, weight: FontWeights.SemiBold);
+        _time.MinWidth = 64;
         _time.SetValue(System.Windows.Documents.Typography.NumeralAlignmentProperty, FontNumeralAlignment.Tabular);
         Ui.AutomationName(_time, "Recording time");
 
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         var grip = Ui.Icon(Ui.Glyph.Drag, 14);
-        grip.Opacity = 0.55;
+        grip.SetResourceReference(TextBlock.ForegroundProperty, "SD.TextSecondary");
         grip.Margin = new Thickness(2, 0, 6, 0);
         grip.Cursor = Cursors.SizeAll;
         grip.ToolTip = "Drag to move";
@@ -246,11 +250,12 @@ internal sealed class RecordingControlBar : Window
             anyAudio = true;
             bool mic = src.Name.StartsWith("Mic", StringComparison.OrdinalIgnoreCase);
             var t = Ui.Toggle(mic ? Ui.Glyph.Microphone : Ui.Glyph.Speaker, "", 16);
+            t.Style = (Style)FindResource("SD.Tool");
             t.IsChecked = !src.Muted;
             void Sync()
             {
                 t.ToolTip = (src.Muted ? "Unmute " : "Mute ") + src.Name.ToLowerInvariant();
-                t.Opacity = src.Muted ? 0.45 : 1;
+                t.SetResourceReference(ForegroundProperty, src.Muted ? "SD.TextSecondary" : "SD.Text");
                 Ui.AutomationName(t, (string)t.ToolTip);
             }
             t.Click += (_, _) => { src.Muted = t.IsChecked != true; Sync(); };
@@ -260,20 +265,25 @@ internal sealed class RecordingControlBar : Window
         if (anyAudio) row.Children.Add(Ui.VSeparator());
 
         _pause = Ui.IconButton(Ui.Glyph.Pause, "Pause (" + HotkeyText(HotkeyAction.PauseResumeRecording) + ")", () => PauseClicked?.Invoke());
+        _pause.Style = (Style)FindResource("SD.Ghost");
         row.Children.Add(_pause);
-        var stop = Ui.IconButton(Ui.Glyph.Stop, "Stop and save (" + HotkeyText(HotkeyAction.StopRecording) + ")", () => StopClicked?.Invoke());
-        stop.Foreground = new SolidColorBrush(Color.FromRgb(0xE8, 0x2E, 0x2E));
+        var stop = Ui.Button("Stop", () => StopClicked?.Invoke(), primary: true, glyph: Ui.Glyph.Stop);
+        stop.ToolTip = "Stop and save (" + HotkeyText(HotkeyAction.StopRecording) + ")";
+        stop.VerticalAlignment = VerticalAlignment.Center;
         row.Children.Add(stop);
-        row.Children.Add(Ui.IconButton(Ui.Glyph.Delete, "Discard recording", () => DiscardClicked?.Invoke()));
+        row.Children.Add(Ui.VSeparator());
+        var discard = Ui.IconButton(Ui.Glyph.Delete, "Discard recording", () => DiscardClicked?.Invoke());
+        discard.Style = (Style)FindResource("SD.Ghost");
+        row.Children.Add(discard);
 
-        var card = FloatingWindow.Card(row, 8);
-        card.Padding = new Thickness(6, 2, 6, 2);
+        var card = FloatingWindow.Card(row);
+        card.Padding = new Thickness(Studio.Gap, Studio.Tight, Studio.Gap, Studio.Tight);
         Content = card;
 
         MouseLeftButtonDown += (_, e) =>
         {
             if (e.OriginalSource is FrameworkElement fe && FindParent<ButtonBase>(fe) != null) return;
-            try { DragMove(); } catch (InvalidOperationException) { }
+            if (Mouse.LeftButton == MouseButtonState.Pressed) DragMove();
         };
 
         _timer.Tick += (_, _) => Refresh();
@@ -294,8 +304,12 @@ internal sealed class RecordingControlBar : Window
     {
         _time.Text = RecordingMath.FormatElapsed(_recorder.Elapsed);
         bool paused = _recorder.IsPaused;
-        _dot.Opacity = paused ? 0.35 : 1;
-        _pause.Content = Ui.Icon(paused ? Ui.Glyph.Record : Ui.Glyph.Pause, 16);
+        if (_shownPaused == paused) return;
+        _shownPaused = paused;
+        _dot.Text = paused ? "Paused" : "\u25CF";
+        _dot.SetResourceReference(TextBlock.ForegroundProperty, paused ? "SD.Text" : "SD.Accent");
+        Ui.AutomationName(_dot, paused ? "Paused" : "Recording");
+        _pause.Content = Ui.Icon(paused ? Ui.Glyph.Play : Ui.Glyph.Pause);
         _pause.ToolTip = (paused ? "Resume (" : "Pause (") + HotkeyText(HotkeyAction.PauseResumeRecording) + ")";
         Ui.AutomationName(_pause, paused ? "Resume" : "Pause");
     }
