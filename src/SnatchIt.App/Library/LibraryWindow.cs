@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -88,7 +87,7 @@ public sealed class LibraryWindow : ThemedWindow
 {
     private const int PageSize = 300;
 
-    private readonly ObservableCollection<TileVm> _tiles = new();
+    private List<TileVm> _tiles = new();
     private readonly ListBox _grid = new() { SelectionMode = SelectionMode.Extended, BorderThickness = new Thickness(0), Background = Brushes.Transparent };
     private readonly TextBox _search = new() { MinWidth = 320, Padding = new Thickness(30, 6, 8, 6), VerticalContentAlignment = VerticalAlignment.Center };
     private readonly StackPanel _sidebar = new();
@@ -104,7 +103,6 @@ public sealed class LibraryWindow : ThemedWindow
     private long? _scopeCollectionId;
     private LibrarySort _sort = LibrarySort.Newest;
     private int _limit = PageSize;
-    private double _tileWidth = 220;
 
     public LibraryWindow()
     {
@@ -166,8 +164,8 @@ public sealed class LibraryWindow : ThemedWindow
         var right = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 0, 0) };
         right.Children.Add(Ui.Combo(new[] { (LibrarySort.Newest, "Newest first"), (LibrarySort.Oldest, "Oldest first"), (LibrarySort.Largest, "Largest first"), (LibrarySort.Name, "Name"), (LibrarySort.Relevance, "Best match") },
             _sort, s => { _sort = s; Reload(); }).Also(c => { c.Width = 150; c.Margin = new Thickness(0); }));
-        var size = new Slider { Minimum = 140, Maximum = 380, Value = _tileWidth, Width = 110, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Thumbnail size" };
-        size.ValueChanged += (_, e) => { _tileWidth = e.NewValue; _grid.ItemTemplate = TileTemplate(); };
+        var size = new Slider { Minimum = 140, Maximum = 380, Value = 220, Width = 110, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "Thumbnail size" };
+        Ui.AutomationName(size, "Thumbnail size");
         right.Children.Add(size);
         DockPanel.SetDock(right, Dock.Right);
         top.Children.Add(right);
@@ -183,7 +181,17 @@ public sealed class LibraryWindow : ThemedWindow
         // Grid
         _grid.ItemsSource = _tiles;
         _grid.ItemTemplate = TileTemplate();
-        _grid.ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(WrapPanel)));
+        var panel = new FrameworkElementFactory(typeof(CaptureGridPanel));
+        panel.SetBinding(CaptureGridPanel.TileWidthProperty, new Binding(nameof(Slider.Value)) { Source = size });
+        _grid.ItemsPanel = new ItemsPanelTemplate(panel);
+        VirtualizingPanel.SetIsVirtualizing(_grid, true);
+        VirtualizingPanel.SetVirtualizationMode(_grid, VirtualizationMode.Recycling);
+        ScrollViewer.SetCanContentScroll(_grid, true);
+        var tileStyle = new Style(typeof(ListBoxItem), TryFindResource(typeof(ListBoxItem)) as Style);
+        tileStyle.Setters.Add(new Setter(HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
+        tileStyle.Setters.Add(new Setter(VerticalContentAlignmentProperty, VerticalAlignment.Stretch));
+        tileStyle.Setters.Add(new Setter(PaddingProperty, new Thickness(6)));
+        _grid.ItemContainerStyle = tileStyle;
         ScrollViewer.SetHorizontalScrollBarVisibility(_grid, ScrollBarVisibility.Disabled);
         _grid.Padding = new Thickness(12, 0, 12, 12);
         _grid.SelectionChanged += (_, _) => ShowDetails();
@@ -221,13 +229,9 @@ public sealed class LibraryWindow : ThemedWindow
 
     private DataTemplate TileTemplate()
     {
-        double w = _tileWidth, h = Math.Round(_tileWidth * 0.62);
-        var root = new FrameworkElementFactory(typeof(StackPanel));
-        root.SetValue(WidthProperty, w);
-        root.SetValue(MarginProperty, new Thickness(4));
+        var root = new FrameworkElementFactory(typeof(DockPanel));
 
         var frame = new FrameworkElementFactory(typeof(Grid));
-        frame.SetValue(HeightProperty, h);
         var bg = new FrameworkElementFactory(typeof(Border));
         bg.SetValue(Border.CornerRadiusProperty, new CornerRadius(6));
         bg.SetResourceReference(Border.BackgroundProperty, "SD.Canvas");
@@ -236,7 +240,7 @@ public sealed class LibraryWindow : ThemedWindow
         img.SetBinding(Image.SourceProperty, new Binding(nameof(TileVm.Thumb)));
         img.SetValue(Image.StretchProperty, Stretch.Uniform);
         img.SetValue(MarginProperty, new Thickness(6));
-        img.SetValue(RenderOptions.BitmapScalingModeProperty, BitmapScalingMode.HighQuality);
+        img.SetValue(RenderOptions.BitmapScalingModeProperty, BitmapScalingMode.Linear);
         frame.AppendChild(img);
 
         var badge = new FrameworkElementFactory(typeof(Border));
@@ -265,20 +269,24 @@ public sealed class LibraryWindow : ThemedWindow
         star.SetValue(MarginProperty, new Thickness(10));
         star.SetBinding(VisibilityProperty, new Binding(nameof(TileVm.FavoriteVisibility)));
         frame.AppendChild(star);
-        root.AppendChild(frame);
 
         var title = new FrameworkElementFactory(typeof(TextBlock));
         title.SetBinding(TextBlock.TextProperty, new Binding(nameof(TileVm.Title)));
         title.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
         title.SetValue(TextBlock.FontSizeProperty, 12.5);
         title.SetValue(MarginProperty, new Thickness(2, 6, 2, 0));
-        root.AppendChild(title);
+        var caption = new FrameworkElementFactory(typeof(StackPanel));
+        caption.SetValue(DockPanel.DockProperty, Dock.Bottom);
+        caption.AppendChild(title);
         var sub = new FrameworkElementFactory(typeof(TextBlock));
         sub.SetBinding(TextBlock.TextProperty, new Binding(nameof(TileVm.Subtitle)));
         sub.SetValue(TextBlock.FontSizeProperty, 11.0);
         sub.SetResourceReference(TextBlock.ForegroundProperty, "SD.TextSecondary");
         sub.SetValue(MarginProperty, new Thickness(2, 1, 2, 2));
-        root.AppendChild(sub);
+        sub.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+        caption.AppendChild(sub);
+        root.AppendChild(caption);
+        root.AppendChild(frame);
         return new DataTemplate { VisualTree = root };
     }
 
@@ -402,8 +410,8 @@ public sealed class LibraryWindow : ThemedWindow
         }
         if (!next.SequenceEqual(_tiles))
         {
-            _tiles.Clear();
-            foreach (var t in next) _tiles.Add(t);
+            _tiles = next;
+            _grid.ItemsSource = _tiles;
         }
         foreach (var t in _tiles.Where(t => selectedIds.Contains(t.Item.Id))) _grid.SelectedItems.Add(t);
 
@@ -776,3 +784,4 @@ public sealed class PromptDialog : DialogBase
 
     protected override bool Validate() => Value.Length > 0;
 }
+
