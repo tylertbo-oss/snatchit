@@ -115,11 +115,12 @@ public sealed class LibraryWindow : ThemedWindow
 
     private List<TileVm> _tiles = new();
     private readonly ListBox _grid = new() { SelectionMode = SelectionMode.Extended, BorderThickness = new Thickness(0), Background = Brushes.Transparent };
-    private readonly TextBox _search = new() { MinWidth = 320, Padding = new Thickness(30, 6, 8, 6), VerticalContentAlignment = VerticalAlignment.Center };
+    private readonly TextBox _search = new() { MinWidth = 120, Padding = new Thickness(30, 6, 8, 6), VerticalContentAlignment = VerticalAlignment.Center };
     private readonly StackPanel _sidebar = new();
     private readonly Border _details = new() { Width = 300, BorderThickness = new Thickness(1, 0, 0, 0) };
     private readonly TextBlock _count = Ui.Label("", true, 12);
-    private readonly TextBlock _empty = Ui.Label("", true, 14);
+    private readonly StackPanel _empty = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 380 };
+    private readonly Button _retry;
     private readonly Button _more;
     private readonly DispatcherTimer _searchDelay = new() { Interval = TimeSpan.FromMilliseconds(220) };
     private readonly DispatcherTimer _refreshDelay = new() { Interval = TimeSpan.FromMilliseconds(400) };
@@ -136,6 +137,8 @@ public sealed class LibraryWindow : ThemedWindow
         Width = 1240; Height = 800; MinWidth = 820; MinHeight = 500;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         _more = Ui.Button("Show more", () => { _limit += PageSize; Reload(); });
+        _retry = Ui.Button("Retry", () => Reload(keepSelection: true), glyph: Ui.Glyph.Refresh);
+        _retry.Visibility = Visibility.Collapsed;
         Content = BuildLayout();
 
         _searchDelay.Tick += (_, _) => { _searchDelay.Stop(); _limit = PageSize; Reload(); };
@@ -174,7 +177,6 @@ public sealed class LibraryWindow : ThemedWindow
         _details.Brush(Border.BorderBrushProperty, "SD.Stroke").Brush(Border.BackgroundProperty, "SD.Surface");
         _details.Visibility = Visibility.Collapsed;
         DockPanel.SetDock(_details, Dock.Right);
-        root.Children.Add(_details);
 
         // Top bar
         var top = new DockPanel { Margin = new Thickness(20, 14, 20, 8) };
@@ -200,9 +202,12 @@ public sealed class LibraryWindow : ThemedWindow
         root.Children.Add(top);
 
         var status = new DockPanel { Margin = new Thickness(22, 0, 20, 6) };
+        DockPanel.SetDock(_retry, Dock.Right);
+        status.Children.Add(_retry);
         status.Children.Add(_count);
         DockPanel.SetDock(status, Dock.Top);
         root.Children.Add(status);
+        root.Children.Add(_details);
 
         // Grid
         _grid.ItemsSource = _tiles;
@@ -243,10 +248,8 @@ public sealed class LibraryWindow : ThemedWindow
             d.Children.Add(morePanel);
             d.Children.Add(_grid);
         }));
-        _empty.HorizontalAlignment = HorizontalAlignment.Center;
-        _empty.VerticalAlignment = VerticalAlignment.Center;
-        _empty.TextAlignment = TextAlignment.Center;
-        _empty.MaxWidth = 420;
+        _empty.AllowDrop = true;
+        _empty.Drop += OnDropIn;
         gridHost.Children.Add(_empty);
         root.Children.Add(gridHost);
         return root;
@@ -484,7 +487,15 @@ public sealed class LibraryWindow : ThemedWindow
         var query = SearchQuery.Parse((_scope + " " + _search.Text).Trim());
         List<CaptureItem> items;
         try { items = AppServices.Library.Search(query, query.HasTextQuery && _sort == LibrarySort.Newest ? LibrarySort.Relevance : _sort, _limit + 1); }
-        catch (Exception ex) { Log.Error("Library search", ex); items = new(); }
+        catch (Exception ex)
+        {
+            Log.Error("Library search", ex);
+            _empty.Visibility = _more.Visibility = Visibility.Collapsed;
+            _count.Text = _tiles.Count == 0 ? "Couldn’t load captures." : "Couldn’t refresh the library. Showing previous results.";
+            _retry.Visibility = Visibility.Visible;
+            return;
+        }
+        _retry.Visibility = Visibility.Collapsed;
         bool hasMore = items.Count > _limit;
         if (hasMore) items.RemoveAt(items.Count - 1);
 
@@ -505,11 +516,46 @@ public sealed class LibraryWindow : ThemedWindow
 
         _more.Visibility = hasMore ? Visibility.Visible : Visibility.Collapsed;
         _count.Text = $"{_scopeName} Â· {(_tiles.Count == 1 ? "1 capture" : $"{_tiles.Count}{(hasMore ? "+" : "")} captures")}" + (string.IsNullOrWhiteSpace(_search.Text) ? "" : " matching your search");
-        _empty.Text = _tiles.Count > 0 ? "" : !string.IsNullOrWhiteSpace(_search.Text) || _scope.Length > 0
-            ? "Nothing matches. Text inside screenshots is searchable once it has been read, which happens in the background after each capture."
-            : "No captures yet. Press Print Screen, or use the capture window, and your screenshots and recordings will appear here.";
-        _empty.Visibility = _tiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ShowEmptyState();
         ShowDetails();
+    }
+
+    private void ShowEmptyState()
+    {
+        _empty.Children.Clear();
+        _empty.Visibility = _tiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (_tiles.Count > 0) return;
+
+        bool searching = !string.IsNullOrWhiteSpace(_search.Text);
+        bool filtered = searching || _scope.Length > 0;
+        string title = searching ? "No matches" : filtered ? "No captures in this view" : "Your library is ready";
+        string hint = searching ? "Try a different word or clear your search."
+            : _scopeCollectionId != null ? "Drag captures from All captures onto this collection to add them."
+            : filtered ? "Choose another view or see all your captures."
+            : "Take a screenshot or drag files here to add them to your library.";
+        _empty.Children.Add(Ui.Icon(filtered ? Ui.Glyph.Search : Ui.Glyph.Camera, 36)
+            .Brush(TextBlock.ForegroundProperty, "SD.Accent"));
+        _empty.Children.Add(Ui.Label(title, size: Studio.Heading, weight: FontWeights.SemiBold)
+            .Also(t => { t.TextAlignment = TextAlignment.Center; t.Margin = new Thickness(0, Studio.Inset, 0, Studio.Gap); }));
+        _empty.Children.Add(Ui.Label(hint, true, Studio.Body).Also(t => t.TextAlignment = TextAlignment.Center));
+        var action = Ui.Button(searching ? "Clear search" : filtered ? "Show all captures" : "Open capture window", () =>
+        {
+            if (searching) { _search.Clear(); _search.Focus(); }
+            else if (filtered)
+            {
+                _scope = "";
+                _scopeName = "All captures";
+                _scopeCollectionId = null;
+                _limit = PageSize;
+                BuildSidebar();
+                Reload();
+                _search.Focus();
+            }
+            else AppController.TogglePanel(forceShow: true);
+        }, primary: true);
+        action.HorizontalAlignment = HorizontalAlignment.Center;
+        action.Margin = new Thickness(0, Studio.Inset, 0, 0);
+        _empty.Children.Add(action);
     }
 
     private List<TileVm> Selection() => _grid.SelectedItems.Cast<TileVm>().ToList();
