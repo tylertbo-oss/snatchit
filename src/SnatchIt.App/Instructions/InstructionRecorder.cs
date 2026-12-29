@@ -253,9 +253,10 @@ internal sealed class InstructionRecorder : IDisposable
         {
             _r = r;
             FloatingWindow.Configure(this, noActivate: true);
-            var root = new StackPanel { Width = 300 };
+            var root = new StackPanel { Width = 360 };
             var top = new DockPanel();
-            var dot = new TextBlock { Text = "\u25CF", Foreground = new SolidColorBrush(Color.FromRgb(0xE8, 0x2E, 0x2E)), FontSize = 13, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+            var dot = new TextBlock { Text = "\u25CF", FontSize = Studio.Body, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+            dot.SetResourceReference(TextBlock.ForegroundProperty, "SD.Danger");
             top.Children.Add(dot);
             top.Children.Add(_count);
             root.Children.Add(top);
