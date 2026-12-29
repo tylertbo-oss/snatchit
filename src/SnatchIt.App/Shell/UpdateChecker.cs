@@ -1,4 +1,4 @@
-﻿using System.Net.Http;
+ï»¿using System.Net.Http;
 using SnatchIt.Core.Util;
 
 namespace SnatchIt.App.Shell;
@@ -32,7 +32,7 @@ public static class UpdateChecker
             s.UpdateNotifiedVersion = info.Version.ToString(3);
             AppServices.SaveSettings(raiseChanged: false);
             Log.Info($"Update available: {info.Version.ToString(3)}");
-            Notifier.Info($"SnatchIt {info.Version.ToString(3)} is out", "Open Settings › About and press Get update.");
+            Notifier.Info($"SnatchIt {info.Version.ToString(3)} is out", "Open Settings â€º About and press Get update.");
         }
         catch (Exception ex) { Log.Info("Update check failed: " + ex.GetType().Name); }
     }
@@ -74,7 +74,7 @@ public static class UpdateChecker
                 }
                 using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file) { UseShellExecute = true });
                 started = process != null;
-                return started ? $"Installing SnatchIt {info.Version.ToString(3)}�" : "The installer couldn't start.";
+                return started ? $"Installing SnatchIt {info.Version.ToString(3)}…" : "The installer couldn't start.";
             }
             finally
             {
