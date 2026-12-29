@@ -54,7 +54,7 @@ public sealed class EditorWindow : ThemedWindow
     private readonly Grid _stage = new();
     private readonly Canvas _editLayer = new() { IsHitTestVisible = true };
     private readonly ScaleTransform _scale = new(1, 1);
-    private readonly StackPanel _props = new() { Margin = new Thickness(16, 4, 16, 16) };
+    private readonly StackPanel _props = new() { Margin = new Thickness(Studio.Inset) };
     private readonly Dictionary<EditorTool, ToggleButton> _toolButtons = new();
     private readonly TextBlock _statusSize = Ui.Label("", true, 12), _statusPos = Ui.Label("", true, 12), _statusZoom = Ui.Label("", true, 12);
     private readonly Button _undoBtn, _redoBtn;
@@ -981,7 +981,7 @@ public sealed class EditorWindow : ThemedWindow
         if (_canvas.Tool == EditorTool.Crop) { BuildCropPanel(); return; }
         if (_canvas.Tool == EditorTool.CutOut)
         {
-            _props.Children.Add(Ui.Label("Cut out", size: 16, weight: FontWeights.SemiBold).Also(t => t.Margin = new Thickness(0, 12, 0, 2)));
+            _props.Children.Add(Ui.Label("Cut out", size: Studio.Heading, weight: FontWeights.SemiBold).Also(t => t.Margin = new Thickness(0, 0, 0, Studio.Tight)));
             _props.Children.Add(Ui.Label("Drag down to take out a strip of rows, or sideways to take out a strip of columns. The two sides close up, and anything you drew moves with them.", true, 12));
             _props.Children.Add(Ui.Label("Ctrl+Z puts it back.", true, 12).Also(t => t.Margin = new Thickness(0, 8, 0, 0)));
             return;
@@ -989,10 +989,8 @@ public sealed class EditorWindow : ThemedWindow
 
         var sel = _canvas.Selected;
         var target = sel ?? (_canvas.Tool == EditorTool.Select ? null : EditorStyles.Prototype(_canvas.Tool));
-        if (target != null )
-            _props.Children.Add(QuickStylePanel.Build(sel != null ? EditorStyles.ToolFor(sel) : _canvas.Tool, target, PickStyle, BuildProperties));
         var title = sel != null ? KindName(sel) : _canvas.Tool == EditorTool.Select ? "Selection" : _canvas.Tool == EditorTool.Callout ? "Callout style" : KindName(target!) + " style";
-        _props.Children.Add(Ui.Label(title, size: 16, weight: FontWeights.SemiBold).Also(t => t.Margin = new Thickness(0, 12, 0, 2)));
+        _props.Children.Add(Ui.Label(title, size: Studio.Heading, weight: FontWeights.SemiBold).Also(t => t.Margin = new Thickness(0, 0, 0, Studio.Tight)));
 
         if (target == null)
         {
@@ -1002,6 +1000,9 @@ public sealed class EditorWindow : ThemedWindow
         }
         if (sel == null)
             _props.Children.Add(Ui.Label(_canvas.Tool == EditorTool.Callout ? "Press where it should point, then drag to where the words go." : "Applies to what you draw next.", true, 12));
+
+        _props.Children.Add(QuickStylePanel.Build(sel != null ? EditorStyles.ToolFor(sel) : _canvas.Tool, target, PickStyle, BuildProperties));
+        _props.Children.Add(Ui.Divider());
 
         void Change(string label, Action<Annotation> change)
         {
@@ -1025,8 +1026,12 @@ public sealed class EditorWindow : ThemedWindow
             case ArrowAnnotation ar:
                 _props.Children.Add(Ui.ColorPicker("Color", C(ar.Stroke), c => Change("Color", a => a.Stroke = A(c)), allowTransparent: false));
                 _props.Children.Add(Ui.Slider("Thickness", 1, 30, ar.Thickness, v => Change("Thickness", a => a.Thickness = v)));
-                _props.Children.Add(Ui.Labeled("Start", HeadCombo(ar.StartHead, h => Change("Arrow head", a => ((ArrowAnnotation)a).StartHead = h))));
-                _props.Children.Add(Ui.Labeled("End", HeadCombo(ar.EndHead, h => Change("Arrow head", a => ((ArrowAnnotation)a).EndHead = h))));
+                var ends = new UniformGrid { Columns = 2 };
+                ends.Children.Add(Ui.Labeled("Start", HeadCombo(ar.StartHead, h => Change("Arrow head", a => ((ArrowAnnotation)a).StartHead = h)))
+                    .Also(x => x.Margin = new Thickness(0, Studio.Tight, Studio.Tight, Studio.Tight)));
+                ends.Children.Add(Ui.Labeled("End", HeadCombo(ar.EndHead, h => Change("Arrow head", a => ((ArrowAnnotation)a).EndHead = h)))
+                    .Also(x => x.Margin = new Thickness(Studio.Tight)));
+                _props.Children.Add(ends);
                 _props.Children.Add(Ui.Check("Dashed line", ar.Dashed, v => Change("Dashed", a => ((ArrowAnnotation)a).Dashed = v)));
                 if (sel != null) _props.Children.Add(Ui.Check("Curved", ar.Curved, v => Change("Curve", a => ((ArrowAnnotation)a).Curved = v)));
                 break;
@@ -1051,12 +1056,14 @@ public sealed class EditorWindow : ThemedWindow
                 _props.Children.Add(Ui.ColorPicker("Background", C(tx.Fill), c => Change("Background", a => a.Fill = A(c))));
                 _props.Children.Add(Ui.ColorPicker("Border", C(tx.Stroke), c => Change("Border", a => a.Stroke = A(c))));
                 _props.Children.Add(Ui.Slider("Border thickness", 0, 12, tx.Thickness, v => Change("Border", a => a.Thickness = v)));
+                InspectorSection("Typography");
                 _props.Children.Add(Ui.Labeled("Font", Ui.Combo(Fonts().Select(f => (f, f)), tx.FontFamily, f => Change("Font", a => ((TextAnnotation)a).FontFamily = f))));
                 _props.Children.Add(Ui.Slider("Size", 8, 120, tx.FontSize, v => Change("Font size", a => ((TextAnnotation)a).FontSize = v)));
                 var style = new StackPanel { Orientation = Orientation.Horizontal };
                 style.Children.Add(Ui.Check("Bold", tx.Bold, v => Change("Bold", a => ((TextAnnotation)a).Bold = v)).Also(c => c.Margin = new Thickness(0, 4, 16, 4)));
                 style.Children.Add(Ui.Check("Italic", tx.Italic, v => Change("Italic", a => ((TextAnnotation)a).Italic = v)));
                 _props.Children.Add(style);
+                InspectorSection("Layout");
                 _props.Children.Add(Ui.Slider("Padding", 0, 40, tx.Padding, v => Change("Padding", a => ((TextAnnotation)a).Padding = v)));
                 _props.Children.Add(Ui.Slider("Corner radius", 0, 40, tx.CornerRadius, v => Change("Corners", a => ((TextAnnotation)a).CornerRadius = v)));
                 if (sel is TextAnnotation st)
@@ -1119,13 +1126,14 @@ public sealed class EditorWindow : ThemedWindow
 
         if (target is not (RedactionAnnotation or SpotlightAnnotation or HighlightAnnotation))
         {
+            InspectorSection("Effects");
             _props.Children.Add(Ui.Slider("Opacity", 10, 100, Math.Round(target.Opacity * 100), v => Change("Opacity", a => a.Opacity = v / 100), "0'%'"));
             _props.Children.Add(Ui.Check("Drop shadow", target.Shadow, v => Change("Shadow", a => a.Shadow = v)));
         }
 
         if (sel != null)
         {
-            _props.Children.Add(Ui.Header("ARRANGE"));
+            InspectorSection("Arrange");
             var row = new WrapPanel();
             row.Children.Add(Ui.IconButton(Ui.Glyph.Front, "Bring to front (Ctrl+])", () => _canvas.Arrange(true)));
             row.Children.Add(Ui.IconButton(Ui.Glyph.Back, "Send to back (Ctrl+[)", () => _canvas.Arrange(false)));
@@ -1154,9 +1162,16 @@ public sealed class EditorWindow : ThemedWindow
         if (tool != _canvas.Tool) _canvas.SetTool(tool); else BuildProperties();
     }
 
+    private void InspectorSection(string name)
+    {
+        _props.Children.Add(Ui.Divider());
+        _props.Children.Add(Ui.Label(name, size: Studio.Body, weight: FontWeights.SemiBold)
+            .Also(t => t.Margin = new Thickness(0, Studio.Tight, 0, Studio.Gap)));
+    }
+
     private void BuildNumberingSection()
     {
-        _props.Children.Add(Ui.Header("NUMBERING"));
+        InspectorSection("Numbering");
         _props.Children.Add(Ui.Labeled("Format", Ui.Combo(new[] { (StepNumbering.Numbers, "1, 2, 3"), (StepNumbering.UpperLetters, "A, B, C"), (StepNumbering.LowerLetters, "a, b, c"), (StepNumbering.Roman, "I, II, III") },
             _canvas.Doc.Numbering, n => _canvas.ModifyDocument("Numbering", d => d.Numbering = n))));
         var start = Ui.IntBox(_canvas.Doc.StepStart, 0, 9999, v => { if (v != _canvas.Doc.StepStart) _canvas.ModifyDocument("Start number", d => d.StepStart = v); });
@@ -1167,7 +1182,7 @@ public sealed class EditorWindow : ThemedWindow
     private void BuildDocumentSection()
     {
         if (_canvas.Doc.Items.OfType<StepMarkerAnnotation>().Any()) BuildNumberingSection();
-        _props.Children.Add(Ui.Header("IMAGE"));
+        InspectorSection("Image");
         _props.Children.Add(Ui.Label($"{_canvas.Base.Width} × {_canvas.Base.Height} pixels", true, 12));
         if (_item != null)
         {
@@ -1186,7 +1201,7 @@ public sealed class EditorWindow : ThemedWindow
 
     private void BuildCropPanel()
     {
-        _props.Children.Add(Ui.Label("Crop", size: 16, weight: FontWeights.SemiBold).Also(t => t.Margin = new Thickness(0, 12, 0, 2)));
+        _props.Children.Add(Ui.Label("Crop", size: Studio.Heading, weight: FontWeights.SemiBold).Also(t => t.Margin = new Thickness(0, 0, 0, Studio.Tight)));
         _props.Children.Add(Ui.Label("Drag the handles or draw a new area. Enter applies, Esc cancels.", true, 12));
         var cr = _canvas.CropRect ?? new RectD(0, 0, _canvas.Base.Width, _canvas.Base.Height);
         var r = cr.ToRectI();

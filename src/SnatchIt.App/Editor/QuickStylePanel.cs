@@ -72,7 +72,7 @@ public static class QuickStylePanel
     {
         var group = GroupFor(tool);
         var root = new StackPanel();
-        var head = new DockPanel { Margin = new Thickness(0, 12, 0, 8) };
+        var head = new DockPanel { Margin = new Thickness(0, Studio.Gap, 0, Studio.Gap) };
         var currentKey = QuickStyles.Key(current);
         var mine = StyleFavorites.For(group);
         bool saved = mine.Any(m => QuickStyles.Key(m) == currentKey);
@@ -81,7 +81,7 @@ public static class QuickStylePanel
         save.Padding = new Thickness(8, 4, 8, 4);
         DockPanel.SetDock(save, Dock.Right);
         head.Children.Add(save);
-        head.Children.Add(Ui.Label("Quick styles", size: 16, weight: FontWeights.SemiBold));
+        head.Children.Add(Ui.Label("Quick styles", size: Studio.Body, weight: FontWeights.SemiBold));
         root.Children.Add(head);
 
         var grid = new UniformGrid { Columns = 3, Margin = new Thickness(-3, 0, -3, 4) };
@@ -94,8 +94,8 @@ public static class QuickStylePanel
             var content = new Grid();
             content.Children.Add(new Image { Source = Preview(look, group), Stretch = Stretch.Uniform });
             if (favorite) content.Children.Add(Ui.Icon(Ui.Glyph.StarFilled, 9).Also(i => { i.HorizontalAlignment = HorizontalAlignment.Right; i.VerticalAlignment = VerticalAlignment.Top; i.Margin = new Thickness(0, 2, 2, 0); i.SetResourceReference(TextBlock.ForegroundProperty, "SD.Brand"); }));
-            var b = new ToolButton { Content = content, Height = 60, Margin = new Thickness(3), IsChecked = on, Background = TileBrush(look), Style = (Style)Application.Current.FindResource("SD.Tile"), ToolTip = favorite ? "Your saved style. Right-click to remove it." : null };
-            Ui.AutomationName(b, (favorite ? "Saved " : "") + group + " style");
+            var b = new ToolButton { Content = content, Height = 48, Margin = new Thickness(3), IsChecked = on, Background = TileBrush(look), Style = (Style)Application.Current.FindResource("SD.Tile"), ToolTip = favorite ? "Your saved style. Right-click to remove it." : null };
+            Ui.AutomationName(b, (favorite ? "Saved " : "") + group + $" style {grid.Children.Count + 1}");
             b.Click += (_, _) => pick(look);
             if (favorite)
             {
