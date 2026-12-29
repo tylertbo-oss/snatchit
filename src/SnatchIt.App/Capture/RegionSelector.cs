@@ -85,11 +85,11 @@ public sealed class RegionSelector
 
     internal string PurposeHint => _purpose switch
     {
-        SelectionPurpose.AllInOne => "Click a window or drag an area. Then choose image, video, scrolling or text. Enter takes the image, Esc cancels.",
-        SelectionPurpose.Video => "Drag to choose what to record, or click a window. Then press Record (or Enter). Esc cancels.",
-        SelectionPurpose.Scrolling => "Click the window or drag over the area that scrolls. Then press Start (or Enter). Esc cancels.",
+        SelectionPurpose.AllInOne => "Click a window or drag an area, then choose an action. Esc cancels.",
+        SelectionPurpose.Video => "Click a window or drag an area. Press Enter to record or Esc to cancel.",
+        SelectionPurpose.Scrolling => "Select a scrolling area. Press Enter to start or Esc to cancel.",
         SelectionPurpose.Ocr => "Drag over the text to copy. Esc cancels.",
-        _ => "Drag to capture an area or click a window. F takes the whole screen, arrow keys move one pixel, Esc cancels.",
+        _ => "Click a window or drag an area. F captures this screen. Arrow keys move one pixel. Esc cancels.",
     };
 
     private void Open()
@@ -332,7 +332,7 @@ internal sealed class RegionOverlay : Window
     private readonly OverlaySurface _surface;
     private readonly Canvas _chrome;
     private Border? _actionBar;
-    private readonly TextBlock _hint;
+    private readonly Border _hint;
     private bool _closing;
 
     public RegionOverlay(RegionSelector sel, MonitorInfo monitor)
@@ -358,24 +358,23 @@ internal sealed class RegionOverlay : Window
         RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor);
         _surface = new OverlaySurface(sel, this);
         _chrome = new Canvas();
-        _hint = new TextBlock
+        _hint = new Border
         {
-            Text = sel.PurposeHint,
-            Foreground = Brushes.White,
-            FontSize = 13,
-            Padding = new Thickness(14, 8, 14, 8),
-        };
-        var hintBorder = new Border
-        {
-            Child = _hint,
-            Background = new SolidColorBrush(Color.FromArgb(0xD0, 0x20, 0x20, 0x20)),
-            CornerRadius = new CornerRadius(8),
+            Child = Ui.Label(sel.PurposeHint, size: Studio.Body).Brush(TextBlock.ForegroundProperty, "SD.Text"),
+            Padding = new Thickness(Studio.Inset, Studio.Gap, Studio.Inset, Studio.Gap),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(Studio.Radius),
             IsHitTestVisible = false,
             Visibility = monitor.IsPrimary ? Visibility.Visible : Visibility.Collapsed,
+        }.Brush(Border.BackgroundProperty, "SD.Toolbar").Brush(Border.BorderBrushProperty, "SD.StrokeStrong");
+        Canvas.SetTop(_hint, 24);
+        _hint.Loaded += (_, _) =>
+        {
+            _hint.MaxWidth = Math.Max(1, ActualWidth - 2 * Studio.Inset);
+            _hint.Measure(new Size(_hint.MaxWidth, double.PositiveInfinity));
+            Canvas.SetLeft(_hint, (ActualWidth - _hint.DesiredSize.Width) / 2);
         };
-        Canvas.SetTop(hintBorder, 24);
-        hintBorder.Loaded += (_, _) => Canvas.SetLeft(hintBorder, (ActualWidth - hintBorder.ActualWidth) / 2);
-        _chrome.Children.Add(hintBorder);
+        _chrome.Children.Add(_hint);
         Content = new Grid { Children = { img, _surface, _chrome } };
 
         SourceInitialized += (_, _) =>
@@ -403,7 +402,19 @@ internal sealed class RegionOverlay : Window
             ReleaseMouseCapture();
             _sel.OnMouseUp(e.ChangedButton);
         };
-        PreviewKeyDown += (_, e) => _sel.OnKey(e);
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Tab && _sel.ActionBarOwner is { } owner && !ReferenceEquals(owner, this))
+            {
+                owner.Activate();
+                owner._actionBar?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+                e.Handled = true;
+                return;
+            }
+            // Space and Enter must invoke the focused action instead of taking the default capture.
+            if (_actionBar?.IsKeyboardFocusWithin == true && e.Key is Key.Enter or Key.Space) return;
+            _sel.OnKey(e);
+        };
         Deactivated += (_, _) => { /* keep open: the user may click another monitor's overlay */ };
     }
 
@@ -422,6 +433,8 @@ internal sealed class RegionOverlay : Window
 
     public void Refresh()
     {
+        if (Monitor.IsPrimary)
+            _hint.Visibility = _sel.State == RegionSelector.Phase.Hover ? Visibility.Visible : Visibility.Hidden;
         _surface.InvalidateVisual();
         UpdateActionBar();
     }
@@ -455,51 +468,36 @@ internal sealed class RegionOverlay : Window
         var bar = new Border
         {
             Child = panel,
-            Background = new SolidColorBrush(Color.FromArgb(0xF2, 0x2B, 0x2B, 0x2B)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(6),
+            CornerRadius = new CornerRadius(Studio.Radius),
+            Padding = new Thickness(Studio.Gap),
             Cursor = Cursors.Arrow,
-        };
-        System.Windows.Documents.TextElement.SetForeground(bar, Brushes.White);
+        }.Brush(Border.BackgroundProperty, "SD.Toolbar").Brush(Border.BorderBrushProperty, "SD.StrokeStrong");
+        KeyboardNavigation.SetTabNavigation(bar, KeyboardNavigationMode.Cycle);
 
         Button Btn(string glyph, string text, Action click, bool primary = false)
         {
-            var sp = new StackPanel { Orientation = Orientation.Horizontal };
-            sp.Children.Add(new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, text.Length > 0 ? 6 : 0, 0) });
-            if (text.Length > 0) sp.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
-            var b = new Button
-            {
-                Content = sp,
-                Margin = new Thickness(2, 0, 2, 0),
-                Padding = new Thickness(10, 5, 10, 5),
-                Foreground = Brushes.White,
-                Background = primary ? (Brush)Application.Current.FindResource("SD.Brand") : Brushes.Transparent,
-                BorderThickness = new Thickness(0),
-                Focusable = false,
-            };
-            b.Click += (_, _) => click();
-            return b;
+            var name = text.Length == 0 ? "Cancel capture" : text;
+            var button = Ui.IconButton(glyph, name, click, text, Studio.Body);
+            button.Style = (Style)FindResource(primary ? "SD.CaptureButton" : "SD.Ghost");
+            button.Focusable = true;
+            return button;
         }
 
         ToggleButton Toggle(string glyph, string tip, bool initial, Action<bool> changed)
         {
-            var t = new ToggleButton
-            {
-                Content = new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 14 },
-                IsChecked = initial,
-                ToolTip = tip,
-                Margin = new Thickness(2, 0, 2, 0),
-                Padding = new Thickness(9, 5, 9, 5),
-                Focusable = false,
-            };
+            var t = Ui.Toggle(glyph, tip);
+            t.Focusable = true;
+            t.Style = (Style)FindResource("SD.Tool");
+            t.IsChecked = initial;
             t.Checked += (_, _) => changed(true);
             t.Unchecked += (_, _) => changed(false);
             return t;
         }
 
-        _sizeText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 10, 0), Opacity = 0.8, FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI") };
+        _sizeText = Ui.Label("", size: Studio.Body, weight: FontWeights.SemiBold)
+            .Brush(TextBlock.ForegroundProperty, "SD.Text");
+        _sizeText.Margin = new Thickness(Studio.Gap, 0, Studio.Inset, 0);
         panel.Children.Add(_sizeText);
 
         switch (_sel.Purpose)
@@ -541,7 +539,7 @@ internal sealed class OverlaySurface : FrameworkElement
     private readonly RegionSelector _sel;
     private readonly RegionOverlay _owner;
     private static readonly Brush Dim = Frozen(new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)));
-    private static readonly Brush HoverFill = Frozen(new SolidColorBrush(Color.FromArgb(0x1C, 0xF0, 0x44, 0x2A)));
+    private static readonly Brush HoverDim = Frozen(new SolidColorBrush(Color.FromArgb(0x50, 0, 0, 0)));
     private static readonly Pen Crosshair = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(0x90, 0xFF, 0xFF, 0xFF)), 1) { DashStyle = new DashStyle(new double[] { 4, 4 }, 0) });
     private static readonly Pen CrosshairDark = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(0x60, 0, 0, 0)), 1));
     private static readonly Typeface Ui = new(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
@@ -559,7 +557,7 @@ internal sealed class OverlaySurface : FrameworkElement
 
     private static T Frozen<T>(T f) where T : Freezable { f.Freeze(); return f; }
 
-    private static Brush AccentBrush => (Brush)Application.Current.FindResource("SD.Brand");
+    private static Brush AccentBrush => (Brush)Application.Current.FindResource("SD.Accent");
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -584,15 +582,11 @@ internal sealed class OverlaySurface : FrameworkElement
         if (focusLocal is { } fl)
         {
             var geo = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(size), new RectangleGeometry(fl));
-            dc.DrawGeometry(sel != null ? Dim : Frozen(new SolidColorBrush(Color.FromArgb(0x50, 0, 0, 0))), null, geo);
-            if (sel == null) dc.DrawRectangle(HoverFill, new Pen(accent, 2), Inset(fl, 1));
-            else
-            {
-                dc.DrawRectangle(null, accentPen, Inset(fl, 1));
-                if (_sel.State == RegionSelector.Phase.Adjusting) DrawHandles(dc, fl, accent);
-            }
+            dc.DrawGeometry(sel != null ? Dim : HoverDim, null, geo);
+            dc.DrawRectangle(null, accentPen, Inset(fl, 1));
+            if (_sel.State == RegionSelector.Phase.Adjusting) DrawHandles(dc, fl, accent);
         }
-        else dc.DrawRectangle(sel != null ? Dim : Frozen(new SolidColorBrush(Color.FromArgb(0x50, 0, 0, 0))), null, size);
+        else dc.DrawRectangle(sel != null ? Dim : HoverDim, null, size);
 
         // Size label near the selection.
         if (sel is { } s && focusLocal is { } sl && _sel.State == RegionSelector.Phase.Dragging && mon.Contains(_sel.Cursor.X, _sel.Cursor.Y))
@@ -640,10 +634,12 @@ internal sealed class OverlaySurface : FrameworkElement
 
     private void DrawLabel(DrawingContext dc, string text, Point at, Brush bg)
     {
-        var ft = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Ui, 12, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
-        var r = new Rect(at.X, at.Y, ft.Width + 14, ft.Height + 8);
-        dc.DrawRoundedRectangle(bg, null, r, 4, 4);
-        dc.DrawText(ft, new Point(at.X + 7, at.Y + 4));
+        var ink = (Brush)FindResource("SD.OnAccent");
+        var ft = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Ui, Studio.Small, ink, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        double width = ft.Width + 2 * Studio.Gap;
+        var r = new Rect(Math.Clamp(at.X, 0, Math.Max(0, ActualWidth - width)), Math.Clamp(at.Y, 0, Math.Max(0, ActualHeight - ft.Height - 2 * Studio.Tight)), width, ft.Height + 2 * Studio.Tight);
+        dc.DrawRoundedRectangle(bg, null, r, Studio.Tight, Studio.Tight);
+        dc.DrawText(ft, new Point(r.X + Studio.Gap, r.Y + Studio.Tight));
     }
 
     private void DrawMagnifier(DrawingContext dc, Point cursorLocal, Brush accent)
