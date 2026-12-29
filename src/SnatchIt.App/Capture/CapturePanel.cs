@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media;
 using SnatchIt.App.SettingsUi;
 using SnatchIt.App.Shell;
 using SnatchIt.Core.Settings;
@@ -11,8 +10,7 @@ using CaptureMode = SnatchIt.Core.Settings.CaptureMode;
 namespace SnatchIt.App.Capture;
 
 /// <summary>
-/// The capture window, laid out like Snagit's: tabs on the left, four switches, one round Capture button,
-/// and a thin strip with Presets (folded away until asked for) and the editor. Everything else is in Settings.
+/// The capture modes share a single action and put the current selection above its switches.
 /// </summary>
 public sealed class CapturePanel : ThemedWindow
 {
@@ -20,57 +18,57 @@ public sealed class CapturePanel : ThemedWindow
 
     private static AppSettings S => AppServices.Settings;
     private static CapturePreset Now => S.CurrentCapture;
-    private static bool _detailsOpen, _presetsOpen;
+    private static bool _presetsOpen;
 
     private readonly Dictionary<Tab, ToggleButton> _tabs = new();
-    private readonly Border _card = new() { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(16, 14, 14, 14) };
-    private readonly StackPanel _switches = new() { VerticalAlignment = VerticalAlignment.Center, Width = 230 };
-    private readonly StackPanel _details = new() { VerticalAlignment = VerticalAlignment.Center, Width = 190, Margin = new Thickness(0, 0, 14, 0) };
-    private readonly Button _chevron;
-    private readonly TextBlock _shortcut = new() { FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0) };
-    private readonly StackPanel _presetList = new() { Margin = new Thickness(12, 0, 12, 10) };
-    private readonly TextBlock _presetsArrow = new() { FontSize = 9, Margin = new Thickness(8, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+    private readonly StackPanel _switches = new();
+    private readonly TextBlock _shortcut = new() { FontSize = Studio.Small, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 240, Margin = new Thickness(Studio.Inset, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+    private readonly StackPanel _presetList = new() { Margin = new Thickness(0, Studio.Gap, 0, 0) };
+    private readonly TextBlock _presetsArrow = new() { FontSize = Studio.Small, Margin = new Thickness(Studio.Gap, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
 
     public CapturePanel()
     {
         Title = "SnatchIt";
-        SizeToContent = SizeToContent.WidthAndHeight;
+        SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        _shortcut.SetResourceReference(TextBlock.ForegroundProperty, "SD.TextSecondary");
+        Width = 456;
         _presetsArrow.FontFamily = Ui.IconFont;
 
-        var root = new DockPanel();
-
-        // ---- bottom strip: Presets, add, editor, settings ----
-        var strip = new DockPanel { Margin = new Thickness(6, 4, 8, 6) };
+        var root = new StackPanel { Margin = new Thickness(Studio.Inset, Studio.Gap, Studio.Inset, Studio.Inset) };
+        var strip = new DockPanel();
         var right = new StackPanel { Orientation = Orientation.Horizontal };
         right.Children.Add(Quiet(Line(Ui.Glyph.Pen, "Open editor"), AppController.ShowEditor, "Open the SnatchIt editor"));
         right.Children.Add(Quiet(Glyph(Ui.Glyph.Settings, 14), () => AppController.ShowSettings(), "Settings: shortcuts, saving, video, library and more"));
         DockPanel.SetDock(right, Dock.Right);
-        strip.Children.Add(right);
+
         var presetsLabel = new StackPanel { Orientation = Orientation.Horizontal };
         presetsLabel.Children.Add(Glyph("\uE8FD", 14));
         presetsLabel.Children.Add(new TextBlock { Text = "Presets", Margin = new Thickness(8, 0, 0, 1), VerticalAlignment = VerticalAlignment.Center });
         presetsLabel.Children.Add(_presetsArrow);
         var left = new StackPanel { Orientation = Orientation.Horizontal };
-        left.Children.Add(Quiet(presetsLabel, () => { _presetsOpen = !_presetsOpen; BuildPresets(); if (_presetsOpen) Motion.Enter(_presetList, 6, 160); }, "Show or hide your presets"));
-        left.Children.Add(Quiet(Glyph(Ui.Glyph.Add, 12), AddPreset, "Save the settings above as a new preset"));
+        left.Children.Add(Quiet(presetsLabel, () => { _presetsOpen = !_presetsOpen; BuildPresets(); if (_presetsOpen) Motion.Enter(_presetList, Studio.Gap, Studio.Transition); }, "Show or hide your presets"));
+        left.Children.Add(Quiet(Glyph(Ui.Glyph.Add, 12), AddPreset, "Save current settings as a preset"));
+        DockPanel.SetDock(left, Dock.Left);
+        strip.LastChildFill = false;
         strip.Children.Add(left);
-        var bottom = new StackPanel();
-        bottom.Children.Add(strip);
-        bottom.Children.Add(_presetList);
-        DockPanel.SetDock(bottom, Dock.Bottom);
-        root.Children.Add(bottom);
+        strip.Children.Add(right);
+        root.Children.Add(strip);
+        root.Children.Add(new ScrollViewer
+        {
+            Content = _presetList, MaxHeight = 160, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Focusable = false,
+        });
+        root.Children.Add(Ui.Divider());
 
-        // ---- tabs down the left ----
-        var tabs = new StackPanel { Margin = new Thickness(8, 8, 0, 0), Width = 96 };
+        var tabs = new UniformGrid { Rows = 1 };
         void AddTab(Tab t, string icon, string name)
         {
-            var sp = new StackPanel();
-            sp.Children.Add(Icons.Get(icon, 22));
-            sp.Children.Add(new TextBlock { Text = name, FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 5, 0, 0) });
-            var b = new SnatchIt.App.Editor.ToolButton { Content = sp, Style = (Style)FindResource("SD.SideTab"), Height = 66, Focusable = false };
+            var sp = new StackPanel { Orientation = Orientation.Horizontal };
+            sp.Children.Add(Icons.Get(icon, Studio.Heading));
+            sp.Children.Add(Ui.Label(name, size: Studio.Body, weight: FontWeights.SemiBold)
+                .Also(label => label.Margin = new Thickness(Studio.Gap, 0, 0, 0)));
+            var b = new SnatchIt.App.Editor.ToolButton { Content = sp, Style = (Style)FindResource("SD.Tool"), Height = 44, Focusable = true };
             Ui.AutomationName(b, name);
             b.Click += (_, _) => Switch(t);
             _tabs[t] = b;
@@ -79,42 +77,38 @@ public sealed class CapturePanel : ThemedWindow
         AddTab(Tab.AllInOne, "AllInOne", "All-in-one");
         AddTab(Tab.Image, "Image", "Image");
         AddTab(Tab.Video, "Video", "Video");
-        DockPanel.SetDock(tabs, Dock.Left);
-        Panel.SetZIndex(tabs, 1); // the chosen tab sits over the card's edge and joins it
         root.Children.Add(tabs);
 
-        // ---- the card: [details] ‹ [switches] (Capture) ----
-        _card.Brush(Border.BackgroundProperty, "SD.Surface").Brush(Border.BorderBrushProperty, "SD.Stroke");
-        _card.Margin = new Thickness(0, 8, 8, 0);
-        _card.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 10, ShadowDepth = 1, Opacity = 0.16, Direction = 270 };
-        var inside = new StackPanel { Orientation = Orientation.Horizontal };
-        inside.Children.Add(_details);
-        _chevron = new Button { Style = (Style)FindResource("SD.Ghost"), Padding = new Thickness(6, 14, 6, 14), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "More capture options", Focusable = false };
-        _chevron.Click += (_, _) => { _detailsOpen = !_detailsOpen; BuildOptions(); if (_detailsOpen) Motion.Enter(_details, 0, 160); };
-        inside.Children.Add(_chevron);
-        inside.Children.Add(_switches);
+        root.Children.Add(new Border
+        {
+            Child = _switches, Padding = new Thickness(Studio.Inset, Studio.Gap, Studio.Inset, Studio.Gap),
+            CornerRadius = new CornerRadius(Studio.Radius), BorderThickness = new Thickness(1),
+            Margin = new Thickness(0, Studio.Gap, 0, Studio.Inset),
+        }.Brush(Border.BackgroundProperty, "SD.Surface").Brush(Border.BorderBrushProperty, "SD.Stroke"));
 
-        var go = new Button { Width = 116, Height = 116, Style = (Style)FindResource("SD.CaptureButton"), Tag = new CornerRadius(58), IsDefault = true,
-            Content = new TextBlock { Text = "Capture", FontSize = 18 } };
-        go.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 14, ShadowDepth = 3, Opacity = 0.3, Direction = 270, Color = Color.FromRgb(0xC0, 0x30, 0x18) };
+        var action = new StackPanel { Orientation = Orientation.Horizontal };
+        action.Children.Add(Ui.Label("Capture", size: Studio.Heading, weight: FontWeights.SemiBold));
+        action.Children.Add(_shortcut);
+        var go = new Button { Height = 52, Style = (Style)FindResource("SD.CaptureButton"), IsDefault = true, Content = action };
         Ui.AutomationName(go, "Capture");
         go.Click += (_, _) => AppController.RunPreset(Now);
-        var goCol = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(22, 0, 6, 0) };
-        goCol.Children.Add(go);
-        goCol.Children.Add(_shortcut);
-        inside.Children.Add(goCol);
-        _card.Child = inside;
-        root.Children.Add(_card);
+        root.Children.Add(go);
 
-        Content = root;
+        // Keep the Capture action reachable even on short, high-DPI displays with presets open.
+        MaxHeight = SystemParameters.WorkArea.Height;
+        Content = new ScrollViewer
+        {
+            Content = root, Focusable = false, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        };
         Refresh();
-        Loaded += (_, _) => Motion.Enter(root, 8, 180);
-        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
+        Loaded += (_, _) => Motion.Enter(root);
+        KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
     }
 
     private Button Quiet(object content, Action click, string tip)
     {
-        var b = new Button { Style = (Style)FindResource("SD.Ghost"), Content = content, ToolTip = tip, Padding = new Thickness(10, 6, 10, 6), Focusable = false };
+        var b = new Button { Style = (Style)FindResource("SD.Ghost"), Content = content, ToolTip = tip, Padding = new Thickness(10, 6, 10, 6) };
+        Ui.AutomationName(b, tip);
         b.Click += (_, _) => click();
         return b;
     }
@@ -136,7 +130,7 @@ public sealed class CapturePanel : ThemedWindow
         if (t != Current) Now.Mode = t switch { Tab.Video => CaptureMode.VideoArea, Tab.Image => CaptureMode.Area, _ => CaptureMode.AllInOne };
         Save();
         Refresh();
-        Motion.Enter(_card, 0, 140);
+        Motion.Enter(_switches, 0, Studio.Transition);
     }
 
     private static void Save() => AppServices.SaveSettings(raiseChanged: false);
@@ -145,13 +139,16 @@ public sealed class CapturePanel : ThemedWindow
     public void Refresh()
     {
         foreach (var (t, b) in _tabs) b.IsChecked = t == Current;
-        // The card's corner next to the chosen tab is square, so the tab and card read as one piece.
-        _card.CornerRadius = new CornerRadius(Current == Tab.AllInOne ? 0 : 10, 10, 10, 10);
+        RefreshShortcut();
+        BuildOptions();
+        BuildPresets();
+    }
+
+    private void RefreshShortcut()
+    {
         var keys = HotkeyFor(Now.Mode) is { } a && S.Hotkeys.TryGetValue(a, out var g) && !g.IsEmpty ? g.ToString() : "";
         _shortcut.Text = keys.Replace("PrintScreen", "Print Screen").Replace("+", " + ");
         _shortcut.Visibility = keys.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        BuildOptions();
-        BuildPresets();
     }
 
     private static HotkeyAction? HotkeyFor(CaptureMode m) => m switch
@@ -168,21 +165,27 @@ public sealed class CapturePanel : ThemedWindow
     private void BuildOptions()
     {
         _switches.Children.Clear();
-        _details.Children.Clear();
         void Toggle(string label, bool value, Action<bool> set)
         {
-            var row = new DockPanel { Height = 34 };
+            var row = new DockPanel { MinHeight = 40 };
             var sw = new ToggleSwitch(value, v => { set(v); Save(); }) { VerticalAlignment = VerticalAlignment.Center };
             Ui.AutomationName(sw, label);
             DockPanel.SetDock(sw, Dock.Right);
             row.Children.Add(sw);
-            row.Children.Add(new TextBlock { Text = label, FontSize = 14, VerticalAlignment = VerticalAlignment.Center });
+            row.Children.Add(Ui.Label(label, size: Studio.Body));
             _switches.Children.Add(row);
         }
         void Pick<T>(string label, IEnumerable<(T, string)> items, T value, Action<T> set)
         {
-            _details.Children.Add(Ui.Label(label, true, 12).Also(t => t.Margin = new Thickness(2, _details.Children.Count == 0 ? 0 : 10, 0, 4)));
-            _details.Children.Add(Ui.Combo(items, value, v => { set(v); Save(); Dispatcher.BeginInvoke(Refresh); }).Also(c => { c.Margin = new Thickness(0); Ui.AutomationName(c, label); }));
+            var row = new DockPanel { Margin = new Thickness(0, Studio.Tight, 0, Studio.Gap) };
+            var combo = Ui.Combo(items, value, v => { set(v); Save(); RefreshShortcut(); });
+            Ui.AutomationName(combo, label);
+            combo.Width = 200;
+            combo.Margin = new Thickness(0);
+            DockPanel.SetDock(combo, Dock.Right);
+            row.Children.Add(combo);
+            row.Children.Add(Ui.Label(label, size: Studio.Body));
+            _switches.Children.Add(row);
         }
 
         var tab = Current;
@@ -200,18 +203,14 @@ public sealed class CapturePanel : ThemedWindow
                 Pick("Selection", new[] { (CaptureMode.Area, "Area or window"), (CaptureMode.FullScreen, "Full screen"), (CaptureMode.Scrolling, "Scrolling page"), (CaptureMode.Text, "Text only") }, Now.Mode, v => Now.Mode = v);
             Toggle("Open in editor", Now.OpenEditor, v => Now.OpenEditor = v);
             Toggle("Copy to clipboard", Now.CopyToClipboard, v => Now.CopyToClipboard = v);
-            Toggle("Mouse pointer", Now.IncludeCursor, v => Now.IncludeCursor = v);
+            Toggle("Include pointer", Now.IncludeCursor, v => Now.IncludeCursor = v);
             Toggle(DelayText, Now.DelaySeconds > 0, v => Now.DelaySeconds = v ? DelayLength : 0);
         }
-        bool any = _details.Children.Count > 0;
-        _chevron.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
-        _details.Visibility = any && _detailsOpen ? Visibility.Visible : Visibility.Collapsed;
-        _chevron.Content = Glyph(_detailsOpen ? "\uE76B" : "\uE76C", 13);
     }
 
     /// <summary>How long the delay switch waits; set under Settings › Capture.</summary>
     private static int DelayLength => Math.Clamp(S.Capture.DelaySeconds, 1, 60);
-    private static string DelayText => $"{(Now.DelaySeconds > 0 ? Now.DelaySeconds : DelayLength)} second delay";
+    private static string DelayText => $"{(Now.DelaySeconds > 0 ? Now.DelaySeconds : DelayLength)}-second delay";
 
     // ---------------- presets ----------------
 
@@ -224,22 +223,26 @@ public sealed class CapturePanel : ThemedWindow
         foreach (var p in S.Presets!)
         {
             var d = new DockPanel();
-            var go = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 2, 10, 3), Child = new TextBlock { Text = "Capture", FontSize = 11.5, Foreground = Brushes.White, FontWeight = FontWeights.SemiBold }, Visibility = Visibility.Hidden, VerticalAlignment = VerticalAlignment.Center }
-                .Brush(Border.BackgroundProperty, "SD.Brand");
+            var go = Ui.Label("Capture", size: Studio.Small, weight: FontWeights.SemiBold)
+                .Brush(TextBlock.ForegroundProperty, "SD.Accent");
+            go.Visibility = Visibility.Hidden;
             DockPanel.SetDock(go, Dock.Right);
             d.Children.Add(go);
             if (!p.Hotkey.IsEmpty) { var k = Ui.Label(p.Hotkey.ToString(), true, 12).Also(t => { t.Margin = new Thickness(0, 0, 12, 0); t.VerticalAlignment = VerticalAlignment.Center; }); DockPanel.SetDock(k, Dock.Right); d.Children.Add(k); }
             d.Children.Add(Icons.Get(IconFor(p), 16).Also(i => DockPanel.SetDock(i, Dock.Left)));
             d.Children.Add(new TextBlock { Text = p.Name, Margin = new Thickness(10, 0, 0, 1), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-            var b = new Button { Content = d, Style = (Style)FindResource("SD.Ghost"), Foreground = (Brush)FindResource("SD.Text"), HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(10, 7, 8, 7), Focusable = false, ToolTip = "Right-click to rename, set a shortcut or delete." };
-            b.MouseEnter += (_, _) => go.Visibility = Visibility.Visible;
-            b.MouseLeave += (_, _) => go.Visibility = Visibility.Hidden;
-            Ui.AutomationName(b, p.Name);
+            var b = new Button { Content = d, Style = (Style)FindResource("SD.Ghost"), HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(10, 7, 8, 7), ToolTip = "Right-click or press Shift+F10 for options." };
+            b.SetResourceReference(ForegroundProperty, "SD.Text");
+            void UpdateCue() => go.Visibility = b.IsMouseOver || b.IsKeyboardFocused ? Visibility.Visible : Visibility.Hidden;
+            b.MouseEnter += (_, _) => UpdateCue();
+            b.MouseLeave += (_, _) => UpdateCue();
+            b.IsKeyboardFocusedChanged += (_, _) => UpdateCue();
+            Ui.AutomationName(b, "Capture with " + p.Name);
             b.Click += (_, _) => AppController.RunPreset(p);
             b.ContextMenu = PresetOptions(p);
             _presetList.Children.Add(b);
         }
-        if (S.Presets!.Count == 0) _presetList.Children.Add(Ui.Label("No presets yet. Set things up above, then press +.", true, 12).Also(t => t.Margin = new Thickness(10, 4, 0, 6)));
+        if (S.Presets!.Count == 0) _presetList.Children.Add(Ui.Label("No presets yet. Choose capture settings, then press +.", true, 12).Also(t => t.Margin = new Thickness(10, 4, 0, 6)));
     }
 
     private static string IconFor(CapturePreset p) => p.DelaySeconds > 0 ? "Clock" : p.Mode switch
