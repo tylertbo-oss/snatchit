@@ -48,6 +48,8 @@ public sealed class EditorWindow : ThemedWindow
     private readonly EmbeddedEditRequest? _embedded;
     private CaptureTray? _tray;
     private Border? _trayHost;
+    private ImageEyedropper? _eyedropper;
+    private ToolButton _pickButton = null!;
     private EditorTool _lastShape = EditorTool.Rectangle;
 
     private readonly ScrollViewer _scroller = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
@@ -157,6 +159,7 @@ public sealed class EditorWindow : ThemedWindow
         if (_video != null && !LeaveVideo()) return;
         EndTextEdit(true);
         CloseOcr(rebuild: false);
+        if (_eyedropper != null) BuildProperties();
         var v = _video = new VideoWorkspace(path, item);
         _videoHost.Content = v.Player;
         _rightPane.Child = v.Side;
@@ -345,7 +348,12 @@ public sealed class EditorWindow : ThemedWindow
 
     private void OnSelectionChanged(object? sender, EventArgs e) => BuildProperties();
     private void OnToolChanged(object? sender, EventArgs e) { SyncToolButtons(); BuildProperties(); }
-    private void OnContentChanged(object? sender, EventArgs e) { UpdateTitle(); UpdateStatus(); }
+    private void OnContentChanged(object? sender, EventArgs e)
+    {
+        if (_eyedropper != null) BuildProperties(); // discard the stale snapshot
+        UpdateTitle();
+        UpdateStatus();
+    }
     private void OnCutOut() { UpdateStatus(); if (_fitMode) Fit(); Flash("Cut out. Ctrl+Z puts it back."); }
     private void OnHistoryChanged(object? sender, EventArgs e) => UpdateUndoButtons();
     private void OnPointerMoved(PointD p) => _statusPos.Text = p.X >= 0 && p.Y >= 0 && p.X < _canvas.Base.Width && p.Y < _canvas.Base.Height ? $"{(int)p.X}, {(int)p.Y} px" : "";
@@ -460,6 +468,7 @@ public sealed class EditorWindow : ThemedWindow
         }
         Tool(EditorTool.Select, "Select", "Select", "Select and move (V)");
         Tool(EditorTool.Arrow, "Arrow", "Arrow", "Arrow (A). Shift snaps to 45°; drag the middle handle to curve it.");
+        _pickButton = Add("Eyedropper", "Pick color", "Pick color (I). Click to copy HEX or Shift+click to copy RGB.", _ => PickColor());
         Tool(EditorTool.Text, "Text", "Text", "Text (T)");
         Tool(EditorTool.Callout, "Callout", "Callout", "Callout (O). Press where it should point, drag to where the words go.");
         Tool(EditorTool.Rectangle, "Shape", "Shape", "Boxes and ellipses (R, E)");
@@ -763,6 +772,7 @@ public sealed class EditorWindow : ThemedWindow
         double s = _zoom / DpiScale; // 100% = one image pixel per physical screen pixel
         _scale.ScaleX = _scale.ScaleY = s;
         _canvas.ScreenScale = _zoom;
+        _eyedropper?.SetZoom(_zoom);
         RenderOptions.SetBitmapScalingMode(_canvas, _zoom >= 2 ? BitmapScalingMode.NearestNeighbor : BitmapScalingMode.HighQuality);
         _canvas.RenderOverlay();
         UpdateStatus();
@@ -880,6 +890,12 @@ public sealed class EditorWindow : ThemedWindow
             return;
         }
 
+        if (_eyedropper != null)
+        {
+            if (key == Key.Escape) { BuildProperties(); _canvas.Focus(); return; }
+            if (_eyedropper.HandleKey(key, shift)) return;
+        }
+
         double step = shift ? 10 : 1;
         switch (key)
         {
@@ -897,6 +913,7 @@ public sealed class EditorWindow : ThemedWindow
             case Key.Right: _canvas.Nudge(step, 0); return;
             case Key.Up: _canvas.Nudge(0, -step); return;
             case Key.Down: _canvas.Nudge(0, step); return;
+            case Key.I when mods == ModifierKeys.None: if (!e.IsRepeat) PickColor(); return;
             case Key.V: _canvas.SetTool(EditorTool.Select); return;
             case Key.A: _canvas.SetTool(EditorTool.Arrow); return;
             case Key.R: _canvas.SetTool(EditorTool.Rectangle); return;
@@ -1008,10 +1025,58 @@ public sealed class EditorWindow : ThemedWindow
         BuildProperties();
     }
 
+    private void PickColor()
+    {
+        if (_eyedropper != null) { BuildProperties(); _canvas.Focus(); return; }
+        EndTextEdit(true);
+        CloseOcr(rebuild: false);
+        var start = _canvas.IsMouseOver ? Mouse.GetPosition(_canvas)
+            : _scroller.TranslatePoint(new Point(_scroller.ViewportWidth / 2, _scroller.ViewportHeight / 2), _canvas);
+        try
+        {
+            // Render once, including redactions and markup. Selection handles never enter the sample.
+            _eyedropper = new ImageEyedropper(_canvas.Flatten(), start, _zoom);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Prepare editor color picker", ex);
+            BuildProperties();
+            Flash("Couldn't read the image color.");
+            return;
+        }
+        _eyedropper.Accepted += CopyColor;
+        _stage.Children.Add(_eyedropper);
+        _props.Children.Clear();
+        _eyedropper.BuildPanel(_props, () => { BuildProperties(); _canvas.Focus(); });
+        if (_rightPane.Child is ScrollViewer pane) pane.ScrollToTop();
+        foreach (var button in _toolButtons.Values) button.IsChecked = false;
+        _pickButton.IsChecked = true;
+        _canvas.Focus();
+    }
+
+    private void CopyColor(bool rgb)
+    {
+        if (_eyedropper == null) return;
+        SampledColors.Copy(_eyedropper.Color, rgb);
+        BuildProperties();
+        _canvas.Focus();
+    }
+
+    private void StopPicking()
+    {
+        if (_eyedropper == null) return;
+        _eyedropper.Accepted -= CopyColor;
+        _stage.Children.Remove(_eyedropper);
+        _eyedropper = null;
+        _pickButton.IsChecked = false;
+        SyncToolButtons();
+    }
+
     // ---------------- properties pane ----------------
 
     private void BuildProperties()
     {
+        StopPicking();
         _props.Children.Clear();
         if (_ocrPanel != null) return;
 
@@ -1487,6 +1552,7 @@ public sealed class EditorWindow : ThemedWindow
     private async Task ShowOcrAsync()
     {
         EndTextEdit(true);
+        if (_eyedropper != null) BuildProperties();
         if (_ocrPanel != null) { CloseOcr(); return; }
         if (!OcrService.IsAvailable)
         {
