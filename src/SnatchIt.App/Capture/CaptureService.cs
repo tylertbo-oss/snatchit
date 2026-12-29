@@ -52,6 +52,8 @@ public sealed class CaptureService
         }
     }
 
+    public Task PickColorAsync() => Run(ScreenColorPicker.PickAsync);
+
     public Task CaptureRegionAsync() => Run(async () =>
     {
         await FinishImageAsync(await RegionSelector.SelectAsync(SelectionPurpose.Image), null);

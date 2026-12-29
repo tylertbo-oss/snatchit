@@ -13,9 +13,9 @@ using SnatchIt.Core.Imaging;
 
 namespace SnatchIt.App.Capture;
 
-public enum SelectionPurpose { Image, Video, Scrolling, Ocr, AllInOne }
+public enum SelectionPurpose { Image, Video, Scrolling, Ocr, AllInOne, PickColor }
 
-public enum SelectionAction { Capture, Record, Scroll, Ocr }
+public enum SelectionAction { Capture, Record, Scroll, Ocr, CopyHex, CopyRgb }
 
 /// <summary>What the user picked. Bounds are global physical pixels (virtual-desktop coordinates).</summary>
 public sealed record RegionResult(
@@ -67,7 +67,7 @@ public sealed class RegionSelector
         Frozen = frozen;
         Virtual = virtualBounds;
         _windows = windows;
-        ShowMagnifier = AppServices.Settings.Capture.ShowMagnifier;
+        ShowMagnifier = purpose == SelectionPurpose.PickColor || AppServices.Settings.Capture.ShowMagnifier;
         RecordMic = AppServices.Settings.Recording.RecordMicrophone;
         RecordSystem = AppServices.Settings.Recording.RecordSystemAudio;
     }
@@ -76,7 +76,7 @@ public sealed class RegionSelector
     {
         var vb = Screens.VirtualBounds();
         var frozen = ScreenGrabber.Grab(vb, includeCursor);
-        var windows = WindowList.Visible();
+        var windows = purpose == SelectionPurpose.PickColor ? new List<WindowInfo>() : WindowList.Visible();
         var sel = new RegionSelector(purpose, frozen, vb, windows);
         sel.Open();
         return sel._tcs.Task;
@@ -89,6 +89,7 @@ public sealed class RegionSelector
         SelectionPurpose.AllInOne => "Click a window or drag an area, then choose an action. Esc cancels.",
         SelectionPurpose.Video => "Click a window or drag an area. Press Enter to record or Esc to cancel.",
         SelectionPurpose.Scrolling => "Select a scrolling area. Press Enter to start or Esc to cancel.",
+        SelectionPurpose.PickColor => "Click or press Enter to copy HEX. Hold Shift for RGB. Arrows move one pixel. Esc cancels.",
         SelectionPurpose.Ocr => "Drag over the text to copy. Esc cancels.",
         _ => "Click a window or drag an area. F captures this screen. Arrow keys move one pixel. Esc cancels.",
     };
@@ -165,6 +166,7 @@ public sealed class RegionSelector
 
     private void UpdateHover()
     {
+        if (_purpose == SelectionPurpose.PickColor) return;
         var p = Cursor;
         var hit = _windows.FirstOrDefault(w => w.Bounds.Contains(p.X, p.Y));
         if (hit != null)
@@ -188,7 +190,7 @@ public sealed class RegionSelector
             else Finish(null);
             return;
         }
-        if (button != MouseButton.Left) return;
+        if (button != MouseButton.Left || _purpose == SelectionPurpose.PickColor) return;
         if (State == Phase.Adjusting)
         {
             if (handle != null)
@@ -216,6 +218,7 @@ public sealed class RegionSelector
     {
         if (button != MouseButton.Left) return;
         Native.GetCursorPos(out Cursor);
+        if (_purpose == SelectionPurpose.PickColor) { PickPixel(); return; }
         if (State == Phase.Adjusting) { AdjustHandle = null; Invalidate(); return; }
         if (State != Phase.Dragging) return;
 
@@ -240,11 +243,18 @@ public sealed class RegionSelector
         Complete(window, _purpose == SelectionPurpose.Ocr ? SelectionAction.Ocr : SelectionAction.Capture);
     }
 
+    private void PickPixel()
+    {
+        if (!Virtual.Contains(Cursor.X, Cursor.Y)) return;
+        Selection = new RectI(Cursor.X, Cursor.Y, 1, 1);
+        Complete(IntPtr.Zero, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? SelectionAction.CopyRgb : SelectionAction.CopyHex);
+    }
+
     private IntPtr _selectedWindow;
 
     internal void OnKey(KeyEventArgs e)
     {
-        int step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 1;
+        int step = _purpose != SelectionPurpose.PickColor && Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 10 : 1;
         switch (e.Key)
         {
             case Key.Escape:
@@ -254,7 +264,8 @@ public sealed class RegionSelector
                 return;
             case Key.Enter:
             case Key.Space:
-                if (State == Phase.Adjusting) Complete(_selectedWindow, DefaultAction);
+                if (_purpose == SelectionPurpose.PickColor) PickPixel();
+                else if (State == Phase.Adjusting) Complete(_selectedWindow, DefaultAction);
                 else if (State == Phase.Hover && Hovered is { } h)
                 {
                     Selection = h;
@@ -267,7 +278,7 @@ public sealed class RegionSelector
                 Complete(_selectedWindow, e.Key switch { Key.V => SelectionAction.Record, Key.S => SelectionAction.Scroll, Key.T => SelectionAction.Ocr, _ => SelectionAction.Capture });
                 e.Handled = true;
                 return;
-            case Key.F:
+            case Key.F when _purpose != SelectionPurpose.PickColor:
                 // Whole monitor under the cursor.
                 Selection = Screens.FromPoint(Cursor.X, Cursor.Y).Bounds;
                 if (AdjustAfterDrag) { State = Phase.Adjusting; _selectedWindow = IntPtr.Zero; Invalidate(); }
@@ -370,7 +381,7 @@ internal sealed class RegionOverlay : Window
         }.Brush(Border.BackgroundProperty, "SD.Toolbar").Brush(Border.BorderBrushProperty, "SD.StrokeStrong");
         _hint.VerticalAlignment = VerticalAlignment.Top;
         _hint.HorizontalAlignment = HorizontalAlignment.Center;
-        _hint.Margin = new Thickness(Studio.Inset, 24, Studio.Inset, 0);
+        _hint.Margin = new Thickness(Studio.Inset, 24, Studio.Inset, 24);
         Content = new Grid { Children = { img, _surface, _hint, _chrome } };
 
         SourceInitialized += (_, _) =>
@@ -429,13 +440,20 @@ internal sealed class RegionOverlay : Window
 
     public void Refresh()
     {
-        if (Monitor.IsPrimary)
+        bool picking = _sel.Purpose == SelectionPurpose.PickColor;
+        if (Monitor.IsPrimary || picking)
         {
             // Never cover the crosshair or the first rows of the magnifier near the top edge.
             var pointer = _sel.Cursor;
             bool nearHint = Monitor.Bounds.Contains(pointer.X, pointer.Y)
                 && ToLocal(pointer.X, pointer.Y).Y < _hint.Margin.Top + _hint.ActualHeight + Studio.Inset;
-            _hint.Visibility = _sel.State == RegionSelector.Phase.Hover && !nearHint ? Visibility.Visible : Visibility.Hidden;
+            bool show = picking ? Monitor.Bounds.Contains(pointer.X, pointer.Y) : _sel.State == RegionSelector.Phase.Hover;
+            if (picking)
+            {
+                // Keep format hints accessible even when sampling along the top edge.
+                _hint.VerticalAlignment = nearHint ? VerticalAlignment.Bottom : VerticalAlignment.Top;
+            }
+            _hint.Visibility = show && (picking || !nearHint) ? Visibility.Visible : Visibility.Hidden;
         }
         _surface.InvalidateVisual();
         UpdateActionBar();
@@ -592,7 +610,8 @@ internal sealed class OverlaySurface : FrameworkElement
             dc.DrawRectangle(null, accentPen, Inset(fl, 1));
             if (_sel.State == RegionSelector.Phase.Adjusting) DrawHandles(dc, fl, accent);
         }
-        else dc.DrawRectangle(sel != null ? Dim : HoverDim, null, size);
+        else if (_sel.Purpose != SelectionPurpose.PickColor)
+            dc.DrawRectangle(sel != null ? Dim : HoverDim, null, size);
 
         // Size label near the selection.
         if (sel is { } s && focusLocal is { } sl && _sel.State == RegionSelector.Phase.Dragging && mon.Contains(_sel.Cursor.X, _sel.Cursor.Y))
