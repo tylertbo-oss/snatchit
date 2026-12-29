@@ -1460,7 +1460,7 @@ public sealed class EditorWindow : ThemedWindow
     {
         if (_canvas.Selected == null) return;
         try { Clipboard.SetData(AnnotationClipboardFormat, System.Text.Json.JsonSerializer.Serialize(_canvas.Selected, AnnotationJson.Options)); }
-        catch (Exception ex) { Log.Error("Copy annotation", ex); }
+        catch (Exception ex) { Log.Error("Copy annotation", ex); Flash("Couldn't copy the annotation."); }
     }
 
     private void Paste()
@@ -1479,7 +1479,7 @@ public sealed class EditorWindow : ThemedWindow
             if (Clipboard.ContainsImage() && Clipboard.GetImage() is { } img)
                 Open(new EditorRequest(img.ToPixelBuffer(), null, null, new CaptureContext("Clipboard", null, "Pasted image")));
         }
-        catch (Exception ex) { Log.Error("Paste", ex); }
+        catch (Exception ex) { Log.Error("Paste", ex); Flash("Couldn't paste from the clipboard."); }
     }
 
     // ---------------- OCR ----------------
@@ -1594,7 +1594,13 @@ public sealed class EditorWindow : ThemedWindow
             else if (_item.ProjectPath != null)
             {
                 // Everything was flattened away; the project is no longer needed.
-                try { File.Delete(_item.ProjectPath); } catch { }
+                try { File.Delete(_item.ProjectPath); }
+                catch (Exception ex)
+                {
+                    Log.Error("Removing the old editable project", ex);
+                    Ui.Error(this, "The old project is still on disk",
+                        "SnatchIt saved the image but couldn't remove the old editable project. It may still contain the original image.\n\n" + _item.ProjectPath);
+                }
                 _item.ProjectPath = null;
                 _projectPath = null;
             }

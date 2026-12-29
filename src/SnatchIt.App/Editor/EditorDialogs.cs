@@ -218,7 +218,8 @@ public sealed class CombineDialog : DialogBase
         foreach (var item in picker.Selected)
         {
             BitmapSource? thumb = null;
-            try { if (item.ThumbnailPath != null && File.Exists(item.ThumbnailPath)) thumb = Bitmaps.LoadFile(item.ThumbnailPath); } catch { }
+            try { if (item.ThumbnailPath != null && File.Exists(item.ThumbnailPath)) thumb = Bitmaps.LoadFile(item.ThumbnailPath); }
+            catch (Exception ex) { Log.Error("Loading a library thumbnail", ex); }
             var path = item.FilePath;
             _chosen.Add(new Entry { Name = item.Title, Load = () => Bitmaps.LoadFile(path).ToPixelBuffer(), Thumb = thumb });
         }
@@ -283,7 +284,8 @@ public sealed class LibraryPicker : DialogBase
         {
             var sp = new StackPanel { Width = 132, Margin = new Thickness(4) };
             var img = new Image { Height = 80, Stretch = Stretch.Uniform };
-            try { if (it.ThumbnailPath != null && File.Exists(it.ThumbnailPath)) img.Source = Bitmaps.LoadFile(it.ThumbnailPath); } catch { }
+            try { if (it.ThumbnailPath != null && File.Exists(it.ThumbnailPath)) img.Source = Bitmaps.LoadFile(it.ThumbnailPath); }
+            catch (Exception ex) { Log.Error("Loading a library thumbnail", ex); }
             sp.Children.Add(img);
             sp.Children.Add(new TextBlock { Text = it.Title, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 11, Margin = new Thickness(0, 4, 0, 0) });
             list.Items.Add(new ListBoxItem { Content = sp, Tag = it });
