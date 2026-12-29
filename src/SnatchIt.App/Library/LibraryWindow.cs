@@ -36,43 +36,69 @@ public sealed class TileVm : INotifyPropertyChanged
     public Visibility FavoriteVisibility => Item.Favorite ? Visibility.Visible : Visibility.Collapsed;
     public Visibility KindVisibility => Item.Kind == CaptureKind.Image ? Visibility.Collapsed : Visibility.Visible;
 
-    private BitmapSource? _thumb;
-    private bool _loading;
+    // The visible Image keeps its bitmap alive. Scrolling through thousands of captures
+    // must not pin every decoded thumbnail for the lifetime of the library window.
+    private static readonly SemaphoreSlim DecodeSlots = new(4);
+    private WeakReference<BitmapSource>? _thumb;
+    private bool _loading, _failed;
+    private int _generation;
+    public string Placeholder => _failed ? "No preview" : "Loading…";
+
     public BitmapSource? Thumb
     {
         get
         {
-            if (_thumb == null && !_loading) { _loading = true; _ = LoadAsync(); }
-            return _thumb;
+            if (_thumb != null && _thumb.TryGetTarget(out var image)) return image;
+            if (!_loading && !_failed)
+            {
+                _loading = true;
+                _ = LoadAsync(Item, _generation);
+            }
+            return null;
         }
     }
 
-    private async Task LoadAsync()
+    private async Task LoadAsync(CaptureItem item, int generation)
     {
-        var path = Item.ThumbnailPath;
-        if (path == null || !File.Exists(path))
+        await DecodeSlots.WaitAsync();
+        try
         {
-            // Older items or files added outside SnatchIt: make the thumbnail now.
-            try { await LibraryMaintenance.FillDetailsAsync(Item); if (Item.ThumbnailPath != null) AppServices.Library.Update(Item); path = Item.ThumbnailPath; }
-            catch { }
-        }
-        if (path == null || !File.Exists(path)) return;
-        _thumb = await Task.Run(() =>
-        {
-            try
+            if (generation != _generation) return;
+            var path = item.ThumbnailPath;
+            if (!await Task.Run(() => File.Exists(path)))
             {
-                return (BitmapSource?)Bitmaps.LoadThumbnail(path);
+                await LibraryMaintenance.FillDetailsAsync(item);
+                if (generation != _generation) return;
+                path = item.ThumbnailPath;
+                if (path != null && ReferenceEquals(Item, item)) AppServices.Library.Update(item);
             }
-            catch { return null; }
-        });
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumb)));
+            var image = path == null ? null : await Task.Run(() => Bitmaps.LoadThumbnail(path));
+            if (generation != _generation) return;
+            if (image != null) _thumb = new(image);
+            else _failed = true;
+        }
+        catch (Exception ex)
+        {
+            if (generation == _generation) _failed = true;
+            Log.Error("Load library preview", ex);
+        }
+        finally
+        {
+            DecodeSlots.Release();
+            if (generation == _generation)
+            {
+                _loading = false;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Placeholder)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumb)));
+            }
+        }
     }
 
     public void Refresh(CaptureItem updated)
     {
         bool thumbChanged = updated.ThumbnailPath != Item.ThumbnailPath || updated.ModifiedUtc != Item.ModifiedUtc;
         Item = updated;
-        if (thumbChanged) { _thumb = null; _loading = false; }
+        if (thumbChanged) { _generation++; _thumb = null; _failed = _loading = false; }
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
     }
 
@@ -242,6 +268,19 @@ public sealed class LibraryWindow : ThemedWindow
         img.SetValue(MarginProperty, new Thickness(6));
         img.SetValue(RenderOptions.BitmapScalingModeProperty, BitmapScalingMode.Linear);
         frame.AppendChild(img);
+
+        var placeholder = new FrameworkElementFactory(typeof(TextBlock));
+        placeholder.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        placeholder.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+        placeholder.SetResourceReference(TextBlock.ForegroundProperty, "SD.TextSecondary");
+        placeholder.SetBinding(TextBlock.TextProperty, new Binding(nameof(TileVm.Placeholder)));
+        var loading = new Style(typeof(TextBlock));
+        loading.Setters.Add(new Setter(VisibilityProperty, Visibility.Collapsed));
+        var missing = new DataTrigger { Binding = new Binding(nameof(TileVm.Thumb)), Value = null };
+        missing.Setters.Add(new Setter(VisibilityProperty, Visibility.Visible));
+        loading.Triggers.Add(missing);
+        placeholder.SetValue(StyleProperty, loading);
+        frame.AppendChild(placeholder);
 
         var badge = new FrameworkElementFactory(typeof(Border));
         badge.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
@@ -784,4 +823,3 @@ public sealed class PromptDialog : DialogBase
 
     protected override bool Validate() => Value.Length > 0;
 }
-
