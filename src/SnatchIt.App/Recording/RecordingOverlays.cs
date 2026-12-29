@@ -184,6 +184,15 @@ internal sealed class PointerEffects : IDisposable
             Native.SetWindowPos(h, Native.HWND_TOPMOST, e.X - cx / 2, e.Y - cy / 2, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
         };
         w.Show();
+        if (!Motion.Enabled)
+        {
+            // Preserve the recorded click cue without growing or fading the ring.
+            ring.RenderTransform = Transform.Identity;
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            timer.Tick += (_, _) => { timer.Stop(); w.Close(); };
+            timer.Start();
+            return;
+        }
         var duration = new Duration(TimeSpan.FromMilliseconds(380));
         var grow = new DoubleAnimation(0.35, 1.0, duration) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
         var fade = new DoubleAnimation(1.0, 0.0, duration) { BeginTime = TimeSpan.FromMilliseconds(120) };
