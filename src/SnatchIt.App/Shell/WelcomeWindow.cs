@@ -22,7 +22,8 @@ public sealed class WelcomeWindow : ThemedWindow
     private WelcomeWindow()
     {
         Title = "Welcome to SnatchIt";
-        Width = 580;
+        Width = 600;
+        MaxHeight = SystemParameters.WorkArea.Height;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -31,14 +32,20 @@ public sealed class WelcomeWindow : ThemedWindow
         var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 18) };
         head.Children.Add(new Border { Width = 52, Height = 52, CornerRadius = new CornerRadius(12), Child = Icons.Mark(32), Margin = new Thickness(0, 0, 16, 0) }.Brush(Border.BackgroundProperty, "SD.Brand"));
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        words.Children.Add(Ui.Label("Welcome to SnatchIt", size: 22, weight: FontWeights.SemiBold));
-        words.Children.Add(Ui.Label("Screenshots, recordings and markup. Everything stays on this PC.", true, 13));
+        words.Children.Add(Ui.Label("Welcome to SnatchIt", size: Studio.Title, weight: FontWeights.SemiBold));
+        words.Children.Add(Ui.Label("Your screenshots and recordings stay on this PC.", true, 13));
         head.Children.Add(words);
         root.Children.Add(head);
 
-        root.Children.Add(Key(HotkeyAction.CaptureAllInOne, "AllInOne", "Capture anything", "Click a window or drag an area, then pick image, video, scrolling or text."));
-        root.Children.Add(Key(HotkeyAction.RecordVideo, "Video", "Record your screen", "Press it again to stop."));
-        root.Children.Add(Key(HotkeyAction.OcrRegion, "Grab", "Copy text out of a picture", "Drag over the words and they're on your clipboard."));
+        var shortcuts = new StackPanel();
+        shortcuts.Children.Add(Key(HotkeyAction.CaptureAllInOne, "AllInOne", "Take a screenshot", "Click a window or drag to select an area."));
+        shortcuts.Children.Add(Key(HotkeyAction.RecordVideo, "Video", "Record your screen", "Press it again to stop."));
+        shortcuts.Children.Add(Key(HotkeyAction.OcrRegion, "Grab", "Copy text from the screen", "Drag over the words to copy them."));
+        root.Children.Add(new Border
+        {
+            Child = shortcuts, Padding = new Thickness(Studio.Inset, Studio.Gap, Studio.Inset, Studio.Gap),
+            CornerRadius = new CornerRadius(Studio.Radius), BorderThickness = new Thickness(1)
+        }.Brush(Border.BorderBrushProperty, "SD.Stroke").Brush(Border.BackgroundProperty, "SD.Surface"));
         root.Children.Add(_printScreen);
         ShowPrintScreen(null);
 
@@ -47,15 +54,16 @@ public sealed class WelcomeWindow : ThemedWindow
         Ui.AutomationName(sw, "Start SnatchIt when I sign in");
         DockPanel.SetDock(sw, Dock.Right);
         start.Children.Add(sw);
-        start.Children.Add(Line("Start SnatchIt when I sign in", "So the shortcuts always work."));
+        start.Children.Add(Line("Start SnatchIt when I sign in", "Keep capture shortcuts ready after sign-in."));
         root.Children.Add(start);
-        root.Children.Add(Ui.Label("SnatchIt keeps running by the clock after you close its windows. Click its icon there to capture, or right-click it for everything else, including Quit.", true, 12).Also(t => t.Margin = new Thickness(0, 16, 0, 20)));
+        root.Children.Add(Ui.Label("SnatchIt stays in the system tray. Click the icon to capture, or right-click for settings and Quit.", true, 12).Also(t => t.Margin = new Thickness(0, 16, 0, 20)));
 
         var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         bar.Children.Add(Ui.Button("Change shortcuts", () => { Close(); AppController.ShowSettings("Shortcuts"); }));
         bar.Children.Add(Ui.Button("Start capturing", () => { Close(); AppController.TogglePanel(forceShow: true); }, primary: true).Also(b => { b.IsDefault = true; b.Margin = new Thickness(8, 0, 0, 0); }));
         root.Children.Add(bar);
-        Content = root;
+        Content = new ScrollViewer { Content = root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        Loaded += (_, _) => Motion.Enter(root);
 
         Closed += (_, _) =>
         {
@@ -68,8 +76,8 @@ public sealed class WelcomeWindow : ThemedWindow
     private static StackPanel Line(string title, string detail)
     {
         var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        sp.Children.Add(Ui.Label(title, size: 14, weight: FontWeights.SemiBold));
-        sp.Children.Add(Ui.Label(detail, true, 12));
+        sp.Children.Add(Ui.Label(title, size: Studio.Body, weight: FontWeights.SemiBold));
+        sp.Children.Add(Ui.Label(detail, true, Studio.Small));
         return sp;
     }
 
@@ -79,7 +87,7 @@ public sealed class WelcomeWindow : ThemedWindow
         d.Children.Add(Icons.Get(icon, 26).Also(i => { i.Margin = new Thickness(0, 0, 16, 0); DockPanel.SetDock(i, Dock.Left); }));
         var keys = S.Hotkeys.TryGetValue(action, out var g) && !g.IsEmpty ? g.ToString().Replace("PrintScreen", "Print Screen").Replace("+", " + ") : "No shortcut";
         bool taken = AppController.Hotkeys?.Failed.Any(f => f.Action == action) == true && !HotkeyManager.WindowsOwnsPrintScreen();
-        var cap = new Border { CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1, 1, 1, 2), Padding = new Thickness(10, 4, 10, 5), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0), Child = Ui.Label(keys, size: 12, weight: FontWeights.SemiBold) }
+        var cap = new Border { CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1, 1, 1, 2), Padding = new Thickness(10, 4, 10, 5), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0), Child = Ui.Label(keys, size: Studio.Small, weight: FontWeights.SemiBold) }
             .Brush(Border.BorderBrushProperty, "SD.StrokeStrong").Brush(Border.BackgroundProperty, "SD.Surface");
         DockPanel.SetDock(cap, Dock.Right);
         d.Children.Add(cap);
@@ -106,7 +114,7 @@ public sealed class WelcomeWindow : ThemedWindow
             sp.Children.Add(Line("Print Screen opens the Snipping Tool", "Windows keeps that key for itself until you say otherwise."));
         }
         else sp.Children.Add(Line("Print Screen is set to SnatchIt", done));
-        _printScreen.Content = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 10, 0, 0), Child = sp }
+        _printScreen.Content = new Border { CornerRadius = new CornerRadius(Studio.Radius), BorderThickness = new Thickness(1), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 10, 0, 0), Child = sp }
             .Brush(Border.BorderBrushProperty, "SD.Brand").Brush(Border.BackgroundProperty, "SD.Surface");
     }
 }
