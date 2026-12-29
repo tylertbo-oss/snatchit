@@ -167,7 +167,7 @@ public sealed class EditorWindow : ThemedWindow
         _statusSize.Text = "Video";
         _statusPos.Text = "";
         _tray?.SetCurrent(item?.Id);
-        Motion.Enter(_videoHost, 0, 160);
+        Motion.Enter(_videoHost, 0);
         Dispatcher.BeginInvoke(async () => { try { await v.StartAsync(); } catch (Exception ex) { Log.Error("Video preview", ex); } }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
@@ -608,6 +608,8 @@ public sealed class EditorWindow : ThemedWindow
         Closed += (_, _) => ThemeManager.ThemeChanged -= RefreshCanvas;
         canvasHost.Children.Add(_scroller);
         _flash.Child = _flashText;
+        _hideFlash.Tick += (_, _) => HideFlash();
+        Closed += (_, _) => _hideFlash.Stop();
         canvasHost.Children.Add(_flash);
         canvasHost.PreviewMouseWheel += OnWheel;
         canvasHost.PreviewMouseDown += OnPanStart;
@@ -624,18 +626,34 @@ public sealed class EditorWindow : ThemedWindow
         return root;
     }
 
-    private readonly TextBlock _flashText = new() { Foreground = Brushes.White, FontSize = 14, FontWeight = FontWeights.SemiBold };
-    private readonly Border _flash = new()
+    private readonly TextBlock _flashText = Ui.Label("", size: Studio.Body, weight: FontWeights.SemiBold);
+    private readonly Border _flash = new Border
     {
-        Background = new SolidColorBrush(Color.FromArgb(0xE0, 0x1A, 0x1A, 0x1A)), CornerRadius = new CornerRadius(8), Padding = new Thickness(18, 10, 18, 10), Margin = new Thickness(0, 0, 0, 24),
-        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false, Opacity = 0,
-    };
+        CornerRadius = new CornerRadius(Studio.Radius),
+        Padding = new Thickness(Studio.Inset, Studio.Gap, Studio.Inset, Studio.Gap),
+        Margin = new Thickness(0, 0, 0, 24), BorderThickness = new Thickness(1),
+        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom,
+        IsHitTestVisible = false, Opacity = 0,
+    }.Brush(Border.BackgroundProperty, "SD.Surface").Brush(Border.BorderBrushProperty, "SD.StrokeStrong");
+    private readonly System.Windows.Threading.DispatcherTimer _hideFlash = new() { Interval = TimeSpan.FromMilliseconds(1200) };
 
-    /// <summary>A short confirmation over the canvas.</summary>
+    /// <summary>A short confirmation over the canvas. The timer still dismisses it with motion off.</summary>
     private void Flash(string text)
     {
+        _hideFlash.Stop();
         _flashText.Text = text;
-        _flash.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(500)) { BeginTime = TimeSpan.FromMilliseconds(900) });
+        _flash.BeginAnimation(OpacityProperty, null);
+        _flash.Opacity = 1;
+        _hideFlash.Start();
+    }
+
+    private void HideFlash()
+    {
+        _hideFlash.Stop();
+        _flash.Opacity = 0;
+        if (Motion.Enabled)
+            _flash.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(
+                1, 0, TimeSpan.FromMilliseconds(Studio.Transition)));
     }
 
     private ContextMenu ImageMenu()
