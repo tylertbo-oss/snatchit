@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using SnatchIt.App.Interop;
+using SnatchIt.App.Shell;
 using SnatchIt.Core.Geometry;
 using SnatchIt.Core.Imaging;
 using Vortice.Direct3D;
@@ -128,8 +129,10 @@ public static class WindowGrabber
         if (size.Width <= 0 || size.Height <= 0) return null;
         using var pool = Direct3D11CaptureFramePool.CreateFreeThreaded(winrtDevice, DirectXPixelFormat.B8G8R8A8UIntNormalized, 1, size);
         using var session = pool.CreateCaptureSession(item);
-        try { session.IsCursorCaptureEnabled = includeCursor; } catch { }
-        try { session.IsBorderRequired = false; } catch { }
+        try { session.IsCursorCaptureEnabled = includeCursor; }
+        catch (Exception ex) { Log.Error("Applying cursor visibility to window capture", ex); }
+        try { session.IsBorderRequired = false; }
+        catch (Exception ex) { Log.Info("Windows kept the capture border: " + ex.GetType().Name); }
         var tcs = new TaskCompletionSource<PixelBuffer>(TaskCreationOptions.RunContinuationsAsynchronously);
         pool.FrameArrived += (p, _) =>
         {

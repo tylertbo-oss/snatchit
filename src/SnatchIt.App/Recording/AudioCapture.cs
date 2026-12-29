@@ -63,7 +63,12 @@ public sealed class AudioSource : IDisposable
             MMDevice? dev = null;
             if (!string.IsNullOrEmpty(deviceId))
             {
-                try { dev = en.GetDevice(deviceId); if (dev.State != DeviceState.Active) dev = null; } catch { dev = null; }
+                try { dev = en.GetDevice(deviceId); if (dev.State != DeviceState.Active) dev = null; }
+                catch (Exception ex)
+                {
+                    Log.Error("Opening the selected audio device, trying the default", ex);
+                    dev = null;
+                }
             }
             dev ??= en.GetDefaultAudioEndpoint(flow, flow == DataFlow.Capture ? Role.Communications : Role.Multimedia);
             IWaveIn cap = flow == DataFlow.Capture
@@ -117,7 +122,7 @@ public sealed class AudioSource : IDisposable
 
     public void Dispose()
     {
-        try { _capture.StopRecording(); } catch { }
+        try { _capture.StopRecording(); } catch (Exception ex) { Log.Error("Stopping audio capture", ex); }
         _capture.Dispose();
     }
 

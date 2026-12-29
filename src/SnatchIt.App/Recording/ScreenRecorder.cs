@@ -35,10 +35,19 @@ public sealed class ScreenRecorder : IDisposable
         public Windows.Graphics.SizeInt32 Size;
         public bool HasFrame;
 
+        private bool _sessionClosed;
+
+        public void CloseSession()
+        {
+            if (_sessionClosed) return;
+            try { Session.Dispose(); _sessionClosed = true; }
+            catch (Exception ex) { Log.Error("Closing the screen capture session", ex); }
+        }
+
         public void Dispose()
         {
-            try { Session.Dispose(); } catch { }
-            try { Pool.Dispose(); } catch { }
+            CloseSession();
+            try { Pool.Dispose(); } catch (Exception ex) { Log.Error("Releasing the frame pool", ex); }
             Latest?.Dispose();
         }
     }
@@ -273,7 +282,7 @@ public sealed class ScreenRecorder : IDisposable
         if (!_running && _writer == null) return;
         _running = false;
         _pacer?.Join(2000);
-        foreach (var s in _sources) { try { s.Session.Dispose(); } catch { } }
+        foreach (var s in _sources) s.CloseSession();
         _mixer?.Stop();
         try { _writer?.Finish(); }
         finally
