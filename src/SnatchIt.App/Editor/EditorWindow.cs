@@ -373,7 +373,7 @@ public sealed class EditorWindow : ThemedWindow
     private static UIElement IconOver(string icon, string text)
     {
         var sp = new StackPanel { Margin = new Thickness(0, 2, 0, 6), HorizontalAlignment = HorizontalAlignment.Center };
-        sp.Children.Add(Icons.Get(icon, 25));
+        sp.Children.Add(icon == Ui.Glyph.More ? Ui.Icon(icon, 25) : Icons.Get(icon, 25));
         sp.Children.Add(Caption(text));
         return sp;
     }
@@ -392,10 +392,10 @@ public sealed class EditorWindow : ThemedWindow
             var sp = new StackPanel { Orientation = Orientation.Horizontal };
             sp.Children.Add(Icons.Mark(24));
             sp.Children.Add(new TextBlock { Text = "Capture", FontSize = 15, Margin = new Thickness(9, 0, 0, 1), VerticalAlignment = VerticalAlignment.Center });
-            var capture = new Button { Content = sp, Style = (Style)FindResource("SD.CaptureButton"), Tag = new CornerRadius(8, 0, 0, 8), Padding = new Thickness(16, 0, 14, 0), Height = 56, Focusable = false, ToolTip = "Take a new capture" };
+            var capture = new Button { Content = sp, Style = (Style)FindResource("SD.CaptureButton"), Tag = new CornerRadius(8, 0, 0, 8), Padding = new Thickness(16, 0, 14, 0), Height = 56, ToolTip = "Take a new capture" };
             Ui.AutomationName(capture, "Capture");
             capture.Click += (_, _) => AppController.RunPreset(AppServices.Settings.CurrentCapture, fromEditor: true);
-            var more = new Button { Content = Ui.Icon(Ui.Glyph.Down, 11), Style = (Style)FindResource("SD.CaptureButton"), Tag = new CornerRadius(0, 8, 8, 0), Padding = new Thickness(8, 0, 9, 0), Height = 56, Margin = new Thickness(1, 0, 0, 0), Focusable = false, ToolTip = "Presets and capture options" };
+            var more = new Button { Content = Ui.Icon(Ui.Glyph.Down, 11), Style = (Style)FindResource("SD.CaptureButton"), Tag = new CornerRadius(0, 8, 8, 0), Padding = new Thickness(8, 0, 9, 0), Height = 56, Margin = new Thickness(1, 0, 0, 0), ToolTip = "Presets and capture options" };
             Ui.AutomationName(more, "Presets and capture options");
             more.Click += (_, _) => { var m = AppController.PresetMenu(fromEditor: true); m.PlacementTarget = capture; m.Placement = PlacementMode.Bottom; m.IsOpen = true; };
             var split = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 10, 0) };
@@ -423,22 +423,42 @@ public sealed class EditorWindow : ThemedWindow
             });
             Ui.AutomationName(shareBtn, "Share");
             share.Children.Add(shareBtn);
-            share.Children.Add(Ui.Button("Copy", CopyImage, primary: true, glyph: Ui.Glyph.Copy).Also(b => { b.Height = 40; b.Margin = new Thickness(6, 0, 0, 0); b.ToolTip = "Copy the finished image (Ctrl+Shift+C)"; b.Focusable = false; }));
+            share.Children.Add(Ui.Button("Copy", CopyImage, primary: true, glyph: Ui.Glyph.Copy).Also(b => { b.Height = 40; b.Margin = new Thickness(6, 0, 0, 0); b.ToolTip = "Copy the finished image (Ctrl+Shift+C)"; }));
         }
         share.VerticalAlignment = VerticalAlignment.Center;
         _shareArea = share;
         DockPanel.SetDock(share, Dock.Right);
         bar.Children.Add(share);
 
+        const int toolWidth = 68;
         var tools = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+        var commands = new List<(ToolButton Button, string Icon, string Name, Action<UIElement> Run)>();
+        ToolButton Add(string icon, string name, string tip, Action<UIElement> run)
+        {
+            var b = new ToolButton
+            {
+                Content = IconOver(icon, name), Width = toolWidth, Height = 56,
+                Style = (Style)FindResource("SD.Tool"), ToolTip = tip,
+            };
+            Ui.AutomationName(b, name);
+            b.Click += (_, _) => { b.IsChecked = false; run(b); };
+            commands.Add((b, icon, name, run));
+            tools.Children.Add(b);
+            return b;
+        }
+
         void Tool(EditorTool t, string icon, string name, string tip)
         {
-            var b = new ToolButton { Content = IconOver(icon, name), Width = 62, Height = 56, Style = (Style)FindResource("SD.Tool"), ToolTip = tip };
-            Ui.AutomationName(b, name);
-            b.Click += (_, _) => { EndTextEdit(true); _canvas.Select(null); _canvas.SetTool(t == EditorTool.Rectangle ? _lastShape : t); SyncToolButtons(); _canvas.Focus(); };
-            _toolButtons[t] = b;
-            tools.Children.Add(b);
+            _toolButtons[t] = Add(icon, name, tip, _ =>
+            {
+                EndTextEdit(true);
+                _canvas.Select(null);
+                _canvas.SetTool(t == EditorTool.Rectangle ? _lastShape : t);
+                SyncToolButtons();
+                _canvas.Focus();
+            });
         }
+        Tool(EditorTool.Select, "Select", "Select", "Select and move (V)");
         Tool(EditorTool.Arrow, "Arrow", "Arrow", "Arrow (A). Shift snaps to 45°; drag the middle handle to curve it.");
         Tool(EditorTool.Text, "Text", "Text", "Text (T)");
         Tool(EditorTool.Callout, "Callout", "Callout", "Callout (O). Press where it should point, drag to where the words go.");
@@ -450,27 +470,61 @@ public sealed class EditorWindow : ThemedWindow
         Tool(EditorTool.Spotlight, "Spotlight", "Spotlight", "Dim everything outside an area (L)");
         Tool(EditorTool.Magnify, "Magnify", "Magnify", "Enlarge a detail (M)");
         Tool(EditorTool.Stamp, "Stamp", "Stamp", "Check marks, crosses, stars and pointers (K)");
-        tools.Children.Add(new Border { Width = 1, Margin = new Thickness(8, 8, 8, 8) }.Brush(Border.BackgroundProperty, "SD.StrokeStrong"));
-        Tool(EditorTool.Select, "Select", "Select", "Select and move (V)");
         Tool(EditorTool.Crop, "Crop", "Crop", "Crop (C)");
         Tool(EditorTool.CutOut, "CutOut", "Cut out", "Remove a strip from the middle and close the gap (X)");
-        Button Action(string icon, string name, string tip, Action<Button> click)
+        Add("Grab", "Grab text", "Read the text in the image (Ctrl+T)", b => { _ = ShowOcrAsync(); });
+        Add("Effects", "Effects", "Torn edges, shadows, rounded corners", _ => ApplyEffects());
+        Add("Image", "Image", "Resize, rotate, flip, border, combine", anchor =>
         {
-            // Looks like a tool but does something straight away.
-            var t = new ToolButton { Content = IconOver(icon, name), Width = 62, Height = 56, Style = (Style)FindResource("SD.Tool"), ToolTip = tip };
-            Ui.AutomationName(t, name);
-            var proxy = new Button();
-            t.Click += (_, _) => { t.IsChecked = false; click(proxy); };
-            tools.Children.Add(t);
-            proxy.Tag = t;
-            return proxy;
+            var menu = ImageMenu();
+            menu.PlacementTarget = anchor;
+            menu.Placement = PlacementMode.Bottom;
+            menu.IsOpen = true;
+        });
+
+        // Reserve one full slot for More only when commands no longer fit beside Capture and Share.
+        var host = new Grid { ClipToBounds = true };
+        host.Children.Add(tools);
+        var overflow = new ToolButton
+        {
+            Content = IconOver(Ui.Glyph.More, "More"), Width = toolWidth, Height = 56,
+            Style = (Style)FindResource("SD.Tool"), ToolTip = "More tools",
+        };
+        Ui.AutomationName(overflow, "More tools");
+        tools.Children.Add(overflow);
+        host.SizeChanged += (_, _) =>
+        {
+            int slots = (int)(host.ActualWidth / toolWidth);
+            int visible = slots >= commands.Count ? commands.Count : Math.Max(0, slots - 1);
+            overflow.Visibility = visible == commands.Count ? Visibility.Collapsed : Visibility.Visible;
+            for (int i = 0; i < commands.Count; i++)
+                commands[i].Button.Visibility = i < visible ? Visibility.Visible : Visibility.Collapsed;
+            UpdateOverflow();
+        };
+        void UpdateOverflow() => overflow.IsChecked = commands.Any(c => c.Button.Visibility == Visibility.Collapsed && c.Button.IsChecked == true);
+        foreach (var command in commands)
+        {
+            command.Button.Checked += (_, _) => UpdateOverflow();
+            command.Button.Unchecked += (_, _) => UpdateOverflow();
         }
-        Action("Grab", "Grab text", "Read the text in the image (Ctrl+T)", b => { _ = ShowOcrAsync(); });
-        Action("Effects", "Effects", "Torn edges, shadows, rounded corners", _ => ApplyEffects());
-        Action("Image", "Image", "Resize, rotate, flip, border, combine", p => { var m = ImageMenu(); m.PlacementTarget = (UIElement)p.Tag; m.Placement = PlacementMode.Bottom; m.IsOpen = true; });
-        // On a narrow window the tools shrink a little instead of being cut off.
-        _toolsArea = tools;
-        bar.Children.Add(new Viewbox { Child = tools, StretchDirection = StretchDirection.DownOnly, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center });
+        overflow.Click += (_, _) =>
+        {
+            UpdateOverflow();
+            var menu = new ContextMenu { PlacementTarget = overflow, Placement = PlacementMode.Bottom };
+            foreach (var command in commands.Where(c => c.Button.Visibility == Visibility.Collapsed))
+            {
+                var item = new MenuItem
+                {
+                    Header = command.Name, Icon = Icons.Get(command.Icon, 18),
+                    IsChecked = command.Button.IsChecked == true, ToolTip = command.Button.ToolTip,
+                };
+                item.Click += (_, _) => Dispatcher.BeginInvoke(() => command.Run(overflow));
+                menu.Items.Add(item);
+            }
+            menu.IsOpen = true;
+        };
+        _toolsArea = host;
+        bar.Children.Add(host);
         top.Child = bar;
         DockPanel.SetDock(top, Dock.Top);
         root.Children.Add(top);
