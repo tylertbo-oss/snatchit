@@ -38,7 +38,12 @@ public sealed class CapturePanel : ThemedWindow
         var root = new StackPanel { Margin = new Thickness(Studio.Inset, Studio.Gap, Studio.Inset, Studio.Inset) };
         var strip = new DockPanel();
         var right = new StackPanel { Orientation = Orientation.Horizontal };
-        right.Children.Add(Quiet(Line(Ui.Glyph.Pen, "Open editor"), AppController.ShowEditor, "Open the SnatchIt editor"));
+        var picker = new StackPanel { Orientation = Orientation.Horizontal };
+        picker.Children.Add(Icons.Get("Eyedropper", Studio.Body));
+        picker.Children.Add(Ui.Label("Pick color", size: Studio.Small)
+            .Also(t => t.Margin = new Thickness(Studio.Gap, 0, 0, 0)));
+        right.Children.Add(Quiet(picker, () => AppController.Execute(HotkeyAction.PickColor), "Pick a color from the screen"));
+        right.Children.Add(Quiet(Line(Ui.Glyph.Pen, "Editor"), AppController.ShowEditor, "Open the SnatchIt editor"));
         right.Children.Add(Quiet(Glyph(Ui.Glyph.Settings, 14), () => AppController.ShowSettings(), "Settings: shortcuts, saving, video, library and more"));
         DockPanel.SetDock(right, Dock.Right);
 
