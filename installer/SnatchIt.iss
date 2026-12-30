@@ -1,10 +1,10 @@
 ﻿; SnatchIt installer (Inno Setup 6.3 or later).
 ; Build with build\build.ps1, which publishes the app and then runs:
-;   ISCC.exe /DAppVersion=2.5.0 /DPublishDir=..\artifacts\publish /DFfmpegDir=..\artifacts\ffmpeg installer\SnatchIt.iss
+;   ISCC.exe /DAppVersion=2.8.0 /DPublishDir=..\artifacts\publish /DFfmpegDir=..\artifacts\ffmpeg installer\SnatchIt.iss
 ; The result is artifacts\installer\SnatchIt-Setup-<version>.exe
 
 #ifndef AppVersion
-  #define AppVersion "2.5.0"
+  #define AppVersion "2.8.0"
 #endif
 #ifndef PublishDir
   #define PublishDir "..\artifacts\publish"
@@ -57,7 +57,7 @@ ShowLanguageDialog=no
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
-SelectTasksLabel2=Select the additional tasks you would like Setup to perform while installing [name], then click Next.%n%nPrivacy: SnatchIt keeps your captures on this PC. Its only network use is a once-a-day update check on GitHub, which you can turn off in Settings › About. Full statement: github.com/tylertbo-oss/snatchit/blob/main/PRIVACY.md
+SelectTasksLabel2=Select the additional tasks you would like Setup to perform while installing [name], then click Next.%n%nPrivacy: SnatchIt keeps your captures on this PC. It checks GitHub daily and downloads updates only on request. Turn off automatic checks in Settings › About. Full statement: github.com/tylertbo-oss/snatchit/blob/main/PRIVACY.md
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked

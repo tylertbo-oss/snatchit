@@ -3,7 +3,7 @@
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>2.5.0</Version>
+    <Version>2.8.0</Version>
     <Company>SnatchIt</Company>
     <Product>SnatchIt</Product>
     <Copyright>Copyright © 2026 The SnatchIt authors</Copyright>
