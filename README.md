@@ -26,7 +26,7 @@
 
 SnatchIt is a free Snagit alternative for 64-bit Windows 11. No account, subscription or telemetry.
 
-These screenshots show the development build. Studio and the color pickers are [unreleased](CHANGELOG.md#unreleased). Build this branch to try them before the next release.
+**[New in 2.8.0](CHANGELOG.md)** · Try the Studio editor, pick a color with **Ctrl+Alt+C**, or browse the redesigned library.
 
 ## Install and capture
 
@@ -92,7 +92,7 @@ Change global shortcuts in **Settings > Shortcuts**. If an existing command or p
 
 Captures default to `Pictures\SnatchIt`. Settings and the library index live in `%APPDATA%\SnatchIt`. Thumbnails, temporary files and logs use `%LOCALAPPDATA%\SnatchIt`.
 
-SnatchIt checks GitHub for updates about once a day by default. **Settings > About** lets you turn off automatic checks or request an update. The development build verifies the downloaded installer against the same release's checksum before launch. [Privacy details](PRIVACY.md)
+SnatchIt checks GitHub for updates about once a day by default. **Settings > About** lets you turn off automatic checks or request an update. SnatchIt verifies the downloaded installer against the same release's checksum before launch. [Privacy details](PRIVACY.md)
 
 For managed PCs, see the [MSI, Intune and Group Policy instructions](docs/DEPLOYING.md). Administrators can control updates, startup and capture storage with the supplied ADMX templates.
 
