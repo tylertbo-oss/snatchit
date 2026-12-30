@@ -1,149 +1,112 @@
-# SnatchIt
-
-[![CI](https://github.com/tylertbo-oss/snatchit/actions/workflows/ci.yml/badge.svg)](https://github.com/tylertbo-oss/snatchit/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/tylertbo-oss/snatchit)](https://github.com/tylertbo-oss/snatchit/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-
-A free, open-source screen capture app for Windows 11, in the spirit of Snagit: screenshots, scrolling captures,
-screen recording, GIFs, text grab and a full markup editor. No accounts, no subscription, no telemetry.
-
-![The SnatchIt editor with arrows, numbered steps, a callout and blurred emails](docs/images/editor.png)
-
 <p align="center">
-  <img src="docs/images/capture.png" width="49%" alt="The capture window: All-in-one, Image and Video, one Capture button">
-  <img src="docs/images/settings.png" width="49%" alt="Settings">
+  <img src="src/SnatchIt.App/Assets/SnatchIt-256.png" width="96" height="96" alt="SnatchIt logo">
 </p>
 
-## Download
+<h1 align="center">SnatchIt</h1>
 
-1. Go to **[Releases](https://github.com/tylertbo-oss/snatchit/releases/latest)** and download `SnatchIt-Setup-x.y.z.exe`.
-2. Run it. If Windows shows **"Windows protected your PC"**, click **More info**, then **Run anyway**
-   (the installer isn't code-signed yet; see the [code signing policy](CODE_SIGNING_POLICY.md)).
-3. Press **Print Screen** to capture. The welcome screen walks you through the rest.
+<p align="center">
+  <strong>Capture your screen. Mark it up. Turn it into a guide.</strong><br>
+  Free, open-source screen capture and recording for Windows 11.
+</p>
 
-SnatchIt checks GitHub once a day for a newer version (you can turn that off in Settings › About).
-**Settings › About › Get update** installs the newest one. Uninstalling leaves your captures alone.
+<p align="center">
+  <a href="https://github.com/tylertbo-oss/snatchit/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/tylertbo-oss/snatchit?label=Download&amp;color=E84229&amp;style=for-the-badge"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-253149?style=for-the-badge"></a>
+</p>
 
-Needs Windows 11 (64-bit).
+<p align="center">
+  <a href="#install-and-capture">Quick start</a> &nbsp; · &nbsp;
+  <a href="#keyboard-shortcuts">Shortcuts</a> &nbsp; · &nbsp;
+  <a href="docs/DEPLOYING.md">Deploy with Intune</a> &nbsp; · &nbsp;
+  <a href="PRIVACY.md">Privacy</a> &nbsp; · &nbsp;
+  <a href="#build-from-source">Build from source</a>
+</p>
 
-Built with C# on .NET 10 and WPF (Fluent theme). It uses Windows Graphics Capture, Media Foundation
-with NVIDIA NVENC, WASAPI, FFmpeg, the Windows OCR engine and SQLite.
+![SnatchIt editor showing a sample invitation workflow with numbered steps, a callout and blurred email addresses](docs/images/editor.png)
 
-SnatchIt was called SnapDesk before version 2. The installer replaces SnapDesk, and the first start copies its settings,
-library and templates. Old captures stay in `Pictures\SnapDesk` and stay in the library.
+SnatchIt is a free Snagit alternative for 64-bit Windows 11. Keep your screenshots, recordings and editable projects on your PC. No account, subscription or telemetry.
 
-## What it does
+## Install and capture
 
-| Area | Features |
-|---|---|
-| Capture window | One big button; All-in-one, Image and Video tabs; saved presets, each with its own shortcut |
-| All-in-one | Print Screen, click a window or drag an area, then choose image, video, scrolling or text |
-| Screenshots | Region (frozen screen, pixel magnifier, window snapping), window, full screen, one monitor, scrolling, delayed; multi-monitor and per-monitor DPI; auto copy to clipboard; repeat last region; OCR straight to the clipboard |
-| Editor | One window with labelled tools, quick styles (plus your own favorites) and a tray of recent captures; saves by itself and keeps the original when you crop. Arrows, callouts, shapes, text, highlighter, pen, numbered step markers, blur and pixelate, spotlight, effects (torn and wavy edges, shadows, rounded corners), magnifier, stamps, cut out a strip, crop, resize, rotate, flip, OCR, combine images, full undo and redo, editable `.snatchit` projects |
-| Sharing | Copy, drag into any app, save as, email with Outlook (the image goes in the message body), send to a new PowerPoint slide, print (Ctrl+P) |
-| Recording | Region, window (follows the window) or whole display; microphone and system audio as separate tracks with live mute; pause and resume; cursor highlight and click rings; NVENC H.264 with automatic software fallback |
-| Video editor | Right in the main editor: frame-accurate trim, export to MP4 (H.264, HEVC, AV1), WebM (VP9) and GIF, resize, frame rate, speed, keep both audio tracks |
-| GIF creator | Trim, frame rate, size, colours, dithering, loop; live size estimate; Discord, Teams and Documentation presets with "Make it fit" |
-| Instructions | Records a step for each click, with the clicked control's name and a click marker; reorder, edit, notes, annotate; templates for IT SOPs; export to PDF, Word, HTML and Markdown |
-| Library | Every capture in one place; search by text inside images (OCR), file name, tags, type and date; favourites, collections, any storage folder, cleanup rules |
+1. Open the [latest release](https://github.com/tylertbo-oss/snatchit/releases/latest). Under **Assets**, download `SnatchIt-Setup-<version>.exe` and `SHA256SUMS.txt`.
+2. In PowerShell, run `Get-FileHash` on the downloaded installer and match its SHA-256 value to the line for that filename. Stop if the entry is missing or different. Installers are currently [unsigned](CODE_SIGNING_POLICY.md).
+3. Run the installer. Press **Print Screen**, click a window or drag a region, then choose image, video, scrolling capture or text. If Windows opens Snipping Tool, change the Print Screen setting under **Windows Settings > Accessibility > Keyboard**.
 
-## Using it at work
+The installer includes the runtime and FFmpeg. SnatchIt stays in the system tray after you close its windows. Click the icon to capture or right-click for more commands.
 
-Each release includes an MSI (`SnatchIt-<version>.msi`) that drops straight into Intune as a line-of-business app.
-SnatchIt installs silently for all users and can be managed with Intune or Group Policy (turn off the update
-check, force start at sign-in, set the capture folder). Each release includes the ADMX templates
-(`SnatchIt-PolicyTemplates.zip`). Step-by-step: [docs/DEPLOYING.md](docs/DEPLOYING.md).
+## What you can do
 
-## Privacy and code signing
+- **Explain a screenshot.** Add arrows, callouts and numbered steps. Blur or pixelate private details, then copy the finished image. Keep a `.snatchit` project to edit later.
+- **Record a demonstration.** Capture a window, region or display with separate microphone and system audio. Trim the result and export MP4, WebM or GIF.
+- **Write a guide as you work.** Record steps, edit instructions and add notes. Save a `.sdsteps` project or export PDF, Word, HTML or Markdown.
+- **Find an old capture.** Search filenames, tags and text recognized inside screenshots. Group related work in collections or mark favorites.
 
-SnatchIt keeps everything on your PC. Its only network request is the daily update check on GitHub, which you
-can turn off. Details: [PRIVACY.md](PRIVACY.md). How releases are built and signed:
-[CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+<details>
+<summary>See the capture window and settings</summary>
 
-## Default shortcuts
+![Capture window with image and video options](docs/images/capture.png)
 
-| Shortcut | Action |
-|---|---|
+![SnatchIt settings](docs/images/settings.png)
+
+</details>
+
+> **Coming next** · [Preview Studio and the color picker](https://github.com/tylertbo-oss/snatchit/tree/audit/snatchit-polish#pick-a-color). These changes are in development and aren't in the current installer.
+
+## How it compares
+
+| Tool | When to choose it |
+| --- | --- |
+| **SnatchIt** | You want local capture, video trimming and editable step guides in one Windows app. Redaction is manual. |
+| [Snagit](https://www.techsmith.com/snagit/) | You need Windows and macOS support, automatic sensitive-data detection with Smart Redact, or TechSmith's Step Capture workflow. |
+| [Greenshot](https://getgreenshot.org/) | You want a free, open-source Windows screenshot tool with highlighting, obfuscation and direct export to the clipboard, printer or Office. |
+| [ShareX](https://getsharex.com/) | You want free, open-source capture and recording with configurable after-capture tasks and custom upload destinations. |
+
+The links go to each project's own feature descriptions.
+
+## Keyboard shortcuts
+
+| Default | Action |
+| --- | --- |
 | Print Screen | All-in-one capture |
-| Ctrl+Shift+Print Screen | Capture an area |
-| Ctrl+Print Screen | Capture a window |
-| Shift+Print Screen | Capture the full screen |
-| Ctrl+Alt+M | Capture the monitor under the pointer |
-| Ctrl+Alt+S | Scrolling capture |
-| Ctrl+Alt+D | Delayed capture |
-| Ctrl+Alt+L | Repeat the last area |
-| Ctrl+Alt+T | Grab text (OCR) |
-| Ctrl+Alt+R / P / X | Record, pause or resume, stop |
-| Ctrl+Alt+I | Start or finish recording instruction steps |
-| Ctrl+Alt+A | Add an instruction step now |
-| Ctrl+Alt+B | Show the capture window |
-| Ctrl+Alt+O | Open the library |
+| Ctrl+Shift+Print Screen | Select a region |
+| Ctrl+Print Screen / Shift+Print Screen | Capture a window / all screens |
+| Ctrl+Alt+M / S / D / L | Current monitor / scrolling / delayed / repeat last region |
+| Ctrl+Alt+T | Copy text from a region |
+| Ctrl+Alt+R / P / X | Record / pause or resume / stop |
+| Ctrl+Alt+I / A | Start or finish step recording / add a step |
+| Ctrl+Alt+B / O | Show the capture panel / open the library |
 
-All of them can be changed in Settings > Shortcuts. To use Print Screen, turn off "Use the Print screen
-key to open screen capture" in Windows Settings > Accessibility > Keyboard. SnatchIt offers a button
-that opens that page.
+Change global shortcuts in **Settings > Shortcuts**.
 
-## Build the installer
+## Privacy, updates and deployment
 
-On Windows 11:
+Captures default to `Pictures\SnatchIt`. Settings and the library index live in `%APPDATA%\SnatchIt`. Thumbnails, temporary files and logs use `%LOCALAPPDATA%\SnatchIt`.
+
+SnatchIt checks GitHub for updates about once a day by default. **Settings > About** lets you turn off automatic checks or request an update. [Privacy details](PRIVACY.md)
+
+For managed PCs, see the [MSI, Intune and Group Policy instructions](docs/DEPLOYING.md). Administrators can control updates, startup and capture storage with the supplied ADMX templates.
+
+## Build from source
+
+Install the .NET 10 SDK on Windows 11. From the repository root, run the following commands.
 
 ```powershell
-winget install Microsoft.DotNet.SDK.10
+dotnet test tests/SnatchIt.Core.Tests -c Release
+dotnet build src/SnatchIt.App -c Release -r win-x64
+dotnet run --project src/SnatchIt.App
+```
+
+### Build the installer
+
+With the SDK installed, add Inno Setup and FFmpeg, then run the packaging script.
+
+```powershell
 winget install JRSoftware.InnoSetup
 winget install Gyan.FFmpeg
-powershell -ExecutionPolicy Bypass -File .\build\build.ps1
+.\build\build.ps1
 ```
 
-The installer is written to `artifacts\installer\SnatchIt-Setup-<version>.exe`. Options:
-`-Version 2.1.1`, `-FfmpegDir <folder>`, `-DownloadFfmpeg`, `-SkipTests`, `-SkipInstaller`.
+The installer appears in `artifacts\installer`. See [build options](build/build.ps1), the [Windows test plan](docs/WINDOWS_TEST_PLAN.md) and [contributing guide](CONTRIBUTING.md). Report vulnerabilities through [security reporting](SECURITY.md).
 
-The installer:
-- installs per user with no admin prompt, or for all users if you choose;
-- bundles a self-contained .NET runtime and FFmpeg;
-- adds Start menu entries and the `.snatchit` and `.sdsteps` file types;
-- closes a running SnatchIt before upgrading.
-
-The uninstaller removes the app and its startup entry. It asks before removing settings, and never
-deletes your captures.
-
-## Where things are kept
-
-| What | Where |
-|---|---|
-| Captures, recordings, GIFs, instruction files | `Pictures\SnatchIt` (changeable in Settings > General > Saving) |
-| Settings, library database, templates | `%APPDATA%\SnatchIt` |
-| Thumbnails, temp files, log | `%LOCALAPPDATA%\SnatchIt` |
-
-## Repository layout
-
-```
-src/SnatchIt.Core        Platform-neutral logic: settings, library (SQLite), annotations, image codecs,
-                         FFmpeg command building, GIF planning, instruction model and exporters
-src/SnatchIt.App         The WPF app: capture, recording, editor, video and GIF tools,
-                         instruction builder, library, settings, tray
-tests/SnatchIt.Core.Tests  xUnit tests (run real FFmpeg when it's installed)
-installer/               Inno Setup script and third-party notices
-build/build.ps1          Test, publish and package
-docs/                    Implementation plan and the Windows test plan
-```
-
-## Testing
-
-`dotnet test tests/SnatchIt.Core.Tests` runs the core tests on any OS. The Windows-only behaviour
-(capture, DPI, recording, audio sync, NVENC, installer) is covered by the checklist in
-[docs/WINDOWS_TEST_PLAN.md](docs/WINDOWS_TEST_PLAN.md).
-
-## Releasing a new version
-
-Publish a release on GitHub (Releases › Draft a new release) with a new tag like `v2.6.0`. The `Release` workflow builds the installer on a clean
-Windows machine, runs the tests and attaches `SnatchIt-Setup-2.6.0.exe`, its checksum and FFmpeg's exact source to the release.
-Everyone's SnatchIt notices it within a day.
-
-## Contributing
-
-Bug reports, ideas and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Please report security
-problems privately ([SECURITY.md](SECURITY.md)) and follow the [code of conduct](CODE_OF_CONDUCT.md).
-
-## License
-
-SnatchIt is released under the [MIT License](LICENSE). It bundles FFmpeg (GPL v3) as a separate program and other
-open-source libraries; see [installer/licenses](installer/licenses/READ-ME.txt).
+SnatchIt is [MIT licensed](LICENSE). FFmpeg runs as a separate GPLv3 program. See the [third-party notices](installer/licenses/READ-ME.txt).
 
