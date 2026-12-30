@@ -1,12 +1,30 @@
-# SnatchIt
+<p align="center">
+  <img src="src/SnatchIt.App/Assets/SnatchIt-256.png" width="96" height="96" alt="SnatchIt logo">
+</p>
 
-**Capture your screen, mark the detail that matters, and turn a walkthrough into a guide.**
+<h1 align="center">SnatchIt</h1>
 
-SnatchIt is a free, open-source Snagit alternative for 64-bit Windows 11. Keep screenshots, recordings and editable projects on your PC. No account, subscription or telemetry.
+<p align="center">
+  <strong>Capture your screen. Mark it up. Turn it into a guide.</strong><br>
+  Free, open-source screen capture and recording for Windows 11.
+</p>
 
-**[Download for Windows](https://github.com/tylertbo-oss/snatchit/releases/latest)** · [What's new](CHANGELOG.md) · [Deploy with Intune](docs/DEPLOYING.md) · [Build from source](#build-from-source)
+<p align="center">
+  <a href="https://github.com/tylertbo-oss/snatchit/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/tylertbo-oss/snatchit?label=Download&amp;color=E84229&amp;style=for-the-badge"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-253149?style=for-the-badge"></a>
+</p>
+
+<p align="center">
+  <a href="#install-and-capture">Quick start</a> &nbsp; · &nbsp;
+  <a href="#keyboard-shortcuts">Shortcuts</a> &nbsp; · &nbsp;
+  <a href="docs/DEPLOYING.md">Deploy with Intune</a> &nbsp; · &nbsp;
+  <a href="PRIVACY.md">Privacy</a> &nbsp; · &nbsp;
+  <a href="#build-from-source">Build from source</a>
+</p>
 
 ![SnatchIt Studio editor with a curved arrow pointing to the weekly visitor peak on a sample dashboard](docs/images/editor.png)
+
+SnatchIt is a free Snagit alternative for 64-bit Windows 11. No account, subscription or telemetry.
 
 These screenshots show the development build. Studio and the color pickers are [unreleased](CHANGELOG.md#unreleased). Build this branch to try them before the next release.
 
